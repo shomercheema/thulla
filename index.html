@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Thulla Online</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#090d19;color:#edf3ff;font:16px system-ui}main{max-width:1000px;margin:auto;padding:22px}header{display:flex;justify-content:space-between;align-items:center}h1{letter-spacing:-1px}em{color:#35e8cf;font-style:normal}button,input{font:inherit;border-radius:10px;padding:12px;border:1px solid #35405c}button{background:#19243d;color:white;cursor:pointer}button.primary{background:#35e8cf;color:#07191b;font-weight:800}button:disabled{opacity:.35;cursor:default}input{background:#11182a;color:white;width:100%;margin:8px 0}.panel{background:#11182a;border:1px solid #28334e;border-radius:20px;padding:22px;margin:18px 0}.actions{display:flex;gap:10px;flex-wrap:wrap}.table{min-height:260px;border:2px solid #287b86;border-radius:45px;background:radial-gradient(ellipse,#16444e,#101b31);padding:20px;text-align:center}.players{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}.player{padding:10px;background:#141d32;border-radius:12px}.active{outline:2px solid #35e8cf}.cards{display:flex;justify-content:center;gap:5px;flex-wrap:wrap;margin:20px 0}.card{background:#f4f7ff;color:#14182a;width:58px;height:82px;padding:5px;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;font-size:23px;font-weight:800;border-radius:8px}.red{color:#d32c55}.card small{font-size:11px}.muted{color:#9baac5}#error{color:#ff829a}#game{display:none}@media(max-width:500px){main{padding:12px}.card{width:43px;height:65px;font-size:18px}.panel{padding:14px}}.card:not(:disabled):hover{transform:translateY(-5px);box-shadow:0 0 16px #35e8cf66}.card{transition:transform .15s,box-shadow .15s}.active{box-shadow:0 0 18px #35e8cf44}.table{background:radial-gradient(ellipse,#183c57,#101528);border-color:#35e8cf77}button:focus-visible{outline:3px solid #35e8cf}
+.card small{width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.player{overflow-wrap:anywhere;max-width:100%}
+.card:disabled{opacity:.64}
+.card:not(:disabled):is(button){box-shadow:0 0 0 2px #35e8cf}
+summary{margin-top:16px;cursor:pointer}
+#timer{font-weight:bold;color:#35e8cf}
+#code{text-transform:uppercase}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>THULLA <em>ONLINE</em>
+</h1>
+<span class="muted">BETA / 03</span>
+</header>
+<section id="home" class="panel">
+<h2>Last one holding cards loses.</h2>
+<p class="muted">Classic South Asian card game · 3–6 players</p>
+<input aria-label="Your nickname" id="name" placeholder="Your nickname" maxlength="24">
+<div class="actions">
+<button class="primary" onclick="enter('match')">Find public match</button>
+<button onclick="enter('create')">Create private room</button>
+<button onclick="enter('practice')">Practice with bots</button>
+</div>
+<input aria-label="Room code" maxlength="6" id="code" placeholder="Room code">
+<button onclick="enter('join')">Join room</button>
+<details>
+<summary>Rules</summary>
+<p>Ace of spades opens. Follow the lead suit if possible. If you cannot, discard any card: the highest card of the lead suit takes the entire trick and leads next. Otherwise the completed trick is discarded. Empty your hand to escape; the last player holding cards loses.</p>
+</details>
+</section>
+<section id="game">
+<div class="panel">
+<div class="actions">
+<strong id="room">
+</strong>
+<button onclick="copyCode()">Copy code</button>
+<button onclick="copyCode(true)">Invite link</button>
+<button onclick="api('leave')">Leave room</button>
+</div>
+<p id="status">
+</p>
+<div id="controls" class="actions">
+</div>
+</div>
+<div class="table">
+<div id="players" class="players">
+</div>
+<p id="caption" class="muted">
+</p>
+<div id="trick" class="cards">
+</div>
+<p id="timer">
+</p>
+</div>
+<div class="panel">
+<strong>Your hand</strong>
+<div id="hand" class="cards">
+</div>
+</div>
+</section>
+<p id="error" role="alert">
+</p>
+</main>
+<script>let state=null,busy=false;const $=id=>document.getElementById(id);function el(tag,txt,cls){let e=document.createElement(tag);e.textContent=txt;if(cls)e.className=cls;return e}
+async function api(action,extra={}){
+  if(busy){
+    if(busy==='state'&&action!=='state'){
+      const room=state?.id
+      await pending
+      if(state?.id===room&&!busy)return api(action,extra)
+    }
+    return
+  }
+  busy=action
+  pending=request(action,extra)
+  await pending
+  busy=false
+}
+let pending
+async function request(action,extra){
+  try{
+    const r=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({action,id:state?.id,code:state?.code,...extra}),signal:AbortSignal.timeout(60000)})
+    const s=await r.json()
+    if(s.error){
+      if(['Room not found','Unknown player'].includes(s.error))leave()
+      throw Error(s.error)
+    }
+    if(s.left){leave();return}
+    if(action!=='state'||$('error').textContent.startsWith('Connection'))$('error').textContent=''
+    if(JSON.stringify(state)===JSON.stringify(s))return
+    state=s
+    sessionStorage.setItem('thulla',JSON.stringify({id:s.id,code:s.code}))
+    render()
+  }catch(e){$('error').textContent=e instanceof TypeError||e.name==='TimeoutError'?'Connection interrupted. Retrying…':e.message}
+}
+function enter(action){api(action,{name:$('name').value,code:$('code').value.trim()})}
+function card(c,fn,label){let b=el(fn?'button':'div',({11:'J',12:'Q',13:'K',14:'A'}[c.r]||c.r)+' '+c.s,'card '+('♥♦'.includes(c.s)?'red':''));if(label)b.append(el('small',label));if(fn)b.onclick=fn;return b}
+function render(){let s=state;$('home').style.display='none';$('game').style.display='block';$('room').textContent='ROOM '+s.code+' · ROUND '+s.round;$('status').textContent=s.log||'';$('players').replaceChildren(...s.players.map((p,i)=>el('div',p.name+(i===s.me?' (you)':'')+' · '+p.count+' cards · '+(p.losses||0)+' losses','player '+(s.phase==='playing'&&s.turn===i?'active':''))));$('controls').replaceChildren();for(let [label,action,show] of [['Add bot','bot',s.host&&s.phase==='lobby'&&s.players.length<6],['Start game','start',s.host&&s.phase==='lobby'&&s.players.length>=3],['Play again','restart',s.host&&s.phase==='ended']])if(show){let b=el('button',label,'primary');b.onclick=()=>api(action);$('controls').append(b)}
+if(s.phase==='lobby'){
+  $('status').textContent=(s.public?'Public match':'Private room')+' · '+s.players.length+'/6 seated · '+(s.host?'Start with 3 or more players.':'Waiting for the host to start.')
+  if(s.host)s.players.forEach((p,i)=>{
+    if(i===s.me)return
+    const b=el('button','Remove '+p.name)
+    b.onclick=()=>api('remove',{target:p.name})
+    $('controls').append(b)
+  })
+}
+$('caption').textContent=s.trick.length?'Current trick':s.last.length?'Previous trick':''
+$('trick').replaceChildren(...(s.trick?.length?s.trick:s.last||[]).map(t=>card(t.c,null,s.players[t.i].name)));$('hand').replaceChildren(...s.hand.slice().sort((a,b)=>a.s.localeCompare(b.s)||a.r-b.r).map(c=>{let b=card(c,()=>api('play',{card:c}));b.disabled=!s.legal.some(x=>x.s===c.s&&x.r===c.r);return b}));tick()}
+function tick(){if(state?.phase==='playing')$('timer').textContent=(state.turn===state.me?'YOUR TURN':state.players[state.turn].name+'’s turn')+' · '+Math.max(0,Math.ceil((state.deadline-Date.now())/1000))+'s';else $('timer').textContent=state?.phase==='ended'?'Game over':'Waiting for players'}
+function leave(){state=null;$('error').textContent='';sessionStorage.removeItem('thulla');$('game').style.display='none';$('home').style.display='block'}
+async function copyCode(link=false){
+  const value=link?location.origin+'/?room='+state.code:state.code
+  try{await navigator.clipboard.writeText(value);$('error').textContent=link?'Invite link copied':'Room code copied'}
+  catch{$('error').textContent=value}
+}
+const invite=new URLSearchParams(location.search).get('room')
+if(invite){$('code').value=invite;history.replaceState(null,'','/')}
+try{
+  const saved=JSON.parse(sessionStorage.getItem('thulla'))
+  if(saved&&(!invite||saved.code===invite)){state=saved;api('state')}
+}catch{}
+setInterval(()=>{if(state)api('state')},1000)
+setInterval(tick,250)
+</script>
+</body>
+</html>

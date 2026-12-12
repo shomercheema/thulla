@@ -1,0 +1,91 @@
+const {test}=require('node:test');const assert=require('node:assert/strict');const {create,add,start,legal,auto,view,play}=require('./server');
+test('deal, opening and private hands',()=>{let g=create(false);let id=add(g,'A');add(g,'B');add(g,'C');start(g);assert.equal(g.players.reduce((n,p)=>n+p.hand.length,0),52);assert.deepEqual(legal(g,g.players[g.turn]),[{s:'♠',r:14}]);assert.equal(view(g,id).players[1].hand,undefined);assert.throws(()=>play(g,(g.turn+1)%3,{s:'♠',r:14}));});
+test('simulated games preserve cards and reach a loser',()=>{for(let n=3;n<=6;n++){for(let j=0;j<20;j++){let g=create(false);for(let i=0;i<n;i++)add(g,'P'+i);start(g);for(let k=0;k<10000&&g.phase==='playing';k++){auto(g);let cards=[...g.players.flatMap(p=>p.hand),...g.trick.map(t=>t.c)];assert.equal(new Set(cards.map(c=>c.s+c.r)).size,cards.length)}assert.equal(g.phase,'ended');assert.ok(g.loser)}}});
+const {action,sweep,server}=require('./server')
+test('cut immediately restores a finished leader',()=>{
+ const g=create(false)
+ for(const name of ['A','B','C'])add(g,name)
+ Object.assign(g,{phase:'playing',finished:[],turn:0})
+ const [a,b,c]=g.players
+ a.hand=[{s:'♥',r:14}]
+ b.hand=[{s:'♠',r:3},{s:'♥',r:3}]
+ c.hand=[{s:'♦',r:2}]
+ play(g,0,a.hand[0])
+ assert.throws(()=>play(g,1,b.hand[0]),/Illegal/)
+ play(g,1,b.hand[1]);play(g,2,c.hand[0])
+ assert.equal(a.hand.length,3);assert.equal(g.turn,0)
+ assert.deepEqual(g.finished,[2])
+})
+test('public matching, moderation, host transfer and expiry',()=>{
+ const a=action({action:'match',name:'Alex'})
+ const b=action({action:'match',name:'Alex'})
+ assert.equal(a.code,b.code)
+ assert.throws(()=>action({...b,action:'bot'}),/Host/)
+ action({...a,action:'remove',target:b.players[1].name})
+ assert.throws(()=>action({...b,action:'state'}))
+ const c=action({action:'match'})
+ action({...a,action:'leave'})
+ assert.ok(action({...c,action:'state'}).host)
+ sweep(Date.now()+150000)
+ assert.throws(()=>action({...c,action:'state'}),/not found/)
+})
+test('browser script and full HTTP multiplayer round',async t=>{
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
+ t.after(()=>server.close())
+ const fetch=process.env.IN_PROCESS ? async (url,options={})=>{
+   const req=require('node:stream').Readable.from([options.body||''])
+   Object.assign(req,{url:new URL(url).pathname,headers:options.headers,method:options.method,socket:{remoteAddress:'local'}})
+   return new Promise(resolve=>server.emit('request',req,{statusCode:200,setHeader(){},end(body){
+     resolve({ok:this.statusCode===200,text:()=>String(body),json:()=>JSON.parse(body)})
+   }}))
+ }:global.fetch
+ const url='http://127.0.0.1:'+server.address().port
+ assert.equal(await (await fetch(url+'/health')).text(),'ok')
+ new Function((await (await fetch(url)).text()).split('<script>')[1].split('</script>')[0])
+ async function call(action,p={},extra={}){
+   const r=await fetch(url+'/api',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action,id:p.id,code:p.code,...extra})})
+   const data=await r.json()
+   if(!r.ok)throw Error(data.error)
+   return data
+ }
+ const a=await call('create'),b=await call('join',a),c=await call('join',a)
+ await assert.rejects(call('state',{code:a.code,id:'fake'}))
+ let s=await call('start',a)
+ for(let i=0;i<2000&&s.phase==='playing';i++){
+   const p=[a,b,c][s.turn]
+   const v=await call('state',p)
+   assert.ok(v.players.every(x=>!x.id&&!x.hand))
+   s=await call('play',p,{card:v.legal[0]})
+ }
+ assert.equal(s.phase,'ended')
+ assert.equal(s.players.reduce((n,x)=>n+x.losses,0),1)
+ assert.equal((await call('restart',a)).round,2)
+ await call('leave',a)
+ assert.ok((await call('state',b)).host)
+ await call('leave',b);await call('leave',c)
+ await assert.rejects(call('state',c))
+})
+
+test('client practice, reload and leave with simulated DOM',async()=>{
+ const src=require('node:fs').readFileSync('index.html','utf8').split('<script>')[1].split('</script>')[0]
+ const slots=new Map()
+ function element(){return {style:{},value:'',textContent:'',children:[],replaceChildren(...items){this.children=items},append(item){this.children.push(item)}}}
+ const page={
+   document:{createElement:element,getElementById(id){if(!slots.has(id))slots.set(id,element());return slots.get(id)}},
+   URLSearchParams,AbortSignal,location:{search:''},setInterval(){},
+   sessionStorage:{setItem(k,v){this[k]=v},getItem(k){return this[k]},removeItem(k){delete this[k]}},
+   fetch:async (url,opts)=>({json:()=>action(JSON.parse(opts.body))})
+ }
+ const run=()=>require('node:vm').runInNewContext(src+';({api,ready:pending})',{...page})
+ const app=run()
+ await app.api('practice')
+ assert.equal(slots.get('hand').children.length,13)
+ assert.equal(slots.get('players').children.length,4)
+ const restored=run()
+ await restored.ready
+ await new Promise(resolve=>setImmediate(resolve))
+ await restored.api('leave')
+ assert.equal(slots.get('game').style.display,'none')
+ assert.equal(page.sessionStorage.thulla,undefined)
+})
+
