@@ -141,14 +141,132 @@ main{padding:6px 0 20px;width:94%}header{padding-bottom:6px}h1{font-size:18px}he
  #players .player{padding:6px 3px}
  #hand .row{margin-bottom:10px}
 }
+/* Table layout, viewed from the local player's seat */
+header nav{display:flex;gap:6px}
+header nav button{padding:8px 12px;font-size:13px;color:#d9eee9}
+header nav button[aria-pressed=true]{background:var(--mint);color:#092821}
+header .version{font-size:10px;color:#94bcb5;letter-spacing:1px;margin-left:10px}
+body{background:radial-gradient(ellipse at top,#153630,#071819 55%,#040d12);min-height:100dvh}
+main{max-width:1100px}
+.table{background:repeating-linear-gradient(42deg,#ffffff03 0 1px,transparent 1px 3px),radial-gradient(ellipse,#156952,#075141 52%,#06332e 90%);border-color:#34281f;box-shadow:0 0 0 2px #b79155,0 0 0 5px #171c1c,inset 0 0 52px #001d1ac9,0 15px 38px #0005}
+.playing .table,.ended .table{height:clamp(400px,47dvh,490px);border-radius:190px;padding:0;margin:12px 0}
+.table:before{border-radius:inherit}
+.playing #players,.ended #players{position:absolute;inset:0;pointer-events:none}
+#players .placed{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);display:flex;flex-direction:column;gap:3px;padding:8px 12px;border-radius:18px;min-width:121px;max-width:20%;background:linear-gradient(#133738,#071e24);box-shadow:0 5px 12px #02191770;text-align:center;z-index:2}
+#players .placed>div{max-width:100%}
+#players .placed .avatar{display:grid;width:36px;height:36px;border:2px solid #fff6;font-size:16px;background:var(--tone);box-shadow:0 2px 6px #001b2080}
+#players .placed.active{box-shadow:0 0 0 5px #ffd68a26,0 6px 12px #0006}
+#players .placed.active .avatar{border-color:var(--gold)}
+#players .placed.self{flex-direction:row;max-width:48%;width:max-content;padding:6px 12px;gap:8px;text-align:left}
+#players .placed.self b{max-width:150px}
+#players .placed.dealer:after{right:-5px;top:-4px}
+#players .placed.out:before{display:none}
+#players .placed:not(.self):not(.out):before{content:'';position:absolute;width:24px;height:32px;right:-10px;bottom:-6px;transform:rotate(12deg);border:2px solid #f4e6bd;border-radius:4px;background:repeating-linear-gradient(45deg,#fff2 0 1px,transparent 1px 4px),#1c3456;box-shadow:-3px 1px #142947,-4px 1px #f4e6bd}
+.center{position:absolute;left:50%;top:51%;transform:translate(-50%,-50%);width:62%;display:flex;flex-direction:column;align-items:center;gap:8px}
+.lobby .center{position:static;transform:none;width:auto;margin-top:16px}
+.center #caption{margin:0;font-size:11px;letter-spacing:1.4px}
+.center #trick{min-height:100px;gap:8px;width:100%}
+.center #trick:empty:after{font-size:84px;color:#ffffff19}
+.center #trick .card{width:clamp(58px,6.2vw,78px);height:106px}
+.center #trick .card em{font-size:36px}
+.center #trick .card small{font-size:11px;line-height:19px}
+.center #timer{font-size:14px;padding:6px 15px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.center #progress{margin:0;width:160px}
+#announce{display:flex;justify-content:center;gap:16px;align-items:baseline;flex-wrap:wrap;text-align:center;font-size:14px}
+#announce #status,#announce #history{margin:4px 0}
+#history summary{color:var(--gold)}
+#history p{max-width:460px}
+.handhead{margin:10px 0 14px}
+#hand{padding-top:8px}
+#hand .row{margin-bottom:22px}
+#hand .row .card{transform-origin:50% 95%;transform:translateY(var(--lift)) rotate(var(--tilt));border:1px solid #1017182b}
+.mine #hand .row .card:enabled{transform:translateY(calc(var(--lift) - 6px)) rotate(var(--tilt))}
+.mine #hand .row .card:enabled:hover,.mine #hand .row .card:enabled:focus-visible{transform:translateY(-16px) rotate(0deg)}
+#hand .row .card:disabled{opacity:1}
+#hand .row .card span,#hand .row .card i{font-weight:800}
+#hand .row .card.red,#trick .card.red{color:#c7183e}
+#trick .card.leaving{opacity:0}
+#flight{position:fixed;inset:0;pointer-events:none;z-index:12}
+#flight .card{position:fixed;box-shadow:0 7px 16px #0006}
+#flight small{display:none}
+body.focus main{width:96%;padding-top:0}
+body.focus:has(.playing) header h1,body.focus #room,body.focus #game>.panel .actions button[onclick^="copy"],body.focus main>details{display:none}
+body.focus header{position:absolute;z-index:10;top:6px;right:2%;border:none}
+body.focus #game>.panel:first-child{padding:6px 0}
+body.focus .table{margin-top:6px}
+@media(min-width:761px) and (max-width:960px){
+ #players .placed{min-width:108px;padding:6px}
+ .center #trick .card{width:54px;height:84px}
+ .center #trick .card em{font-size:26px}
+}
+@media(max-width:760px){
+ main{padding-top:2px}
+ header nav button{font-size:11px;padding:8px}
+ header .version{display:none}
+ #game>.panel:first-child{padding:6px 0 4px}
+ #game>.panel:first-child .actions{justify-content:center}
+ #room{text-align:center;font-size:11px}
+ #game button[onclick]{padding:8px;font-size:12px}
+ .playing .table,.ended .table{height:clamp(360px,44dvh,392px);border:3px solid #34281f;border-radius:58px;margin:10px 0}
+ #players .placed{width:22%;min-width:0;max-width:22%;border-radius:13px;padding:4px 2px;gap:2px}
+ #players .placed.self{max-width:60%;padding:4px 9px;gap:6px}
+ #players .placed .avatar{width:24px;height:24px;font-size:12px}
+ #players .placed b{font-size:11px;max-width:100%}
+ #players .placed small{font-size:10px;letter-spacing:-.3px;white-space:normal;line-height:1.1}
+ #players .placed:not(.self):not(.out):before{display:none}
+ .center{width:50%;top:52.5%;gap:5px}
+ .center #caption{font-size:9px;letter-spacing:.5px}
+ .center #trick{gap:4px;min-height:72px}
+ .center #trick .card{width:clamp(40px,11vw,50px);height:65px;border-radius:6px;padding:2px 0 0}
+ .center #trick .card span,.center #trick .card i{font-size:15px;width:19px}
+ .center #trick .card em{font-size:21px;top:7px}
+ .center #trick .card small{font-size:9px;line-height:14px}
+ .center #timer{font-size:12px;padding:5px 10px}
+ .center #progress{width:85%}
+ #announce{gap:2px 14px;font-size:12px}
+ #announce #status,#announce #history{font-size:12px;margin:2px 0}
+ .handhead{margin:6px 0 4px}
+ #hand .row{margin-bottom:15px}
+ #hand .row .card span,#hand .row .card i{width:22px}
+ body.focus #game>.panel:first-child .actions{justify-content:flex-start}
+ body.focus #controls{margin-top:8px}
+}
+@media(max-height:540px) and (orientation:landscape){
+ .playing .table,.ended .table{height:276px;min-height:0}
+ #players .placed{gap:0;padding:4px;min-width:86px;width:18%}
+ #players .placed .avatar{display:none}
+ .center #trick .card{width:40px;height:62px}
+ .center #trick{min-height:62px}
+ .center #trick .card em{font-size:20px}
+ .center{gap:4px;width:55%}
+ .center #trick .card span,.center #trick .card i{font-size:14px;width:16px}
+ #players .placed small{font-size:10px}
+}
+
+@media(max-width:760px){
+ .center #caption{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+ .center #trick:has(.card:nth-child(5)) .card{height:58px;width:40px}
+ .center #trick:has(.card:nth-child(5)){max-width:142px}
+ .center #trick .card em{top:4px}
+}
+@media(max-width:360px){
+ header h1{font-size:15px}
+ header nav button{padding:6px}
+ .center #trick .card{width:38px;height:58px}
+}
+@media(max-height:540px) and (orientation:landscape){
+ .center #trick:has(.card:nth-child(5)){max-width:100%}
+ .center #trick:has(.card:nth-child(5)) .card{width:36px;height:58px}
+ .center #caption{display:none}
+}
 </style>
 </head>
 <body>
 <main>
 <header>
 <h1>THULLA <em>ONLINE</em>
-</h1>
-<span class="muted">BETA / 06</span>
+<span class="version">BETA / 07</span></h1>
+<nav><button id="audioBtn" aria-pressed="false" onclick="toggleSound()">Sound off</button><button id="screenBtn" aria-pressed="false" onclick="toggleScreen()">Fullscreen</button></nav>
 </header>
 <section id="home" class="panel">
 <div aria-hidden="true" class="fan"><b>K♣</b><b>A♥</b><b>A♠</b></div><h2>Last one holding cards loses.</h2>
@@ -179,14 +297,14 @@ main{padding:6px 0 20px;width:94%}header{padding-bottom:6px}h1{font-size:18px}he
 <div class="table"><div id="shuffle" aria-hidden="true"></div>
 <div id="players" class="players">
 </div>
-<p id="caption" class="muted">
+<div class="center"><p id="caption" class="muted">
 </p>
 <div id="trick" class="cards">
 </div>
-<details id="history"></details><p id="status" aria-live="polite"></p><p id="timer">
+<p id="timer">
 </p><div id="progress"><div id="bar"></div></div>
 </div>
-<div class="players" id="results"></div><div class="rack"><div class="handhead"><strong id="count">Your hand</strong><span id="hint"></span><select id="sort" aria-label="Sort hand" onchange="drawHand(state)"><option value="suit">Suit · Low first</option><option value="high">Suit · High first</option><option value="rank">Rank · High first</option><option value="dealt">As dealt</option></select></div>
+</div><div id="announce"><p id="status" aria-live="polite"></p><details id="history"></details></div><div class="players" id="results"></div><div class="rack"><div class="handhead"><strong id="count">Your hand</strong><span id="hint"></span><select id="sort" aria-label="Sort hand" onchange="drawHand(state)"><option value="suit">Suit · Low first</option><option value="high">Suit · High first</option><option value="rank">Rank · High first</option><option value="dealt">As dealt</option></select></div>
 <div id="hand" class="cards">
 </div>
 </div>
@@ -199,7 +317,7 @@ main{padding:6px 0 20px;width:94%}header{padding-bottom:6px}h1{font-size:18px}he
 <p>The highest card in the original suit leads next. On the opening trick, all played cards go to the pile. After that, an off-suit play makes the player with the highest card in the original suit pick up the trick. If everyone follows suit, the trick goes to the pile.</p>
 <p>Empty your hand to escape. If your last card wins a trick that goes to the pile, draw one card from the pile and lead with it. The last player with cards is the bhabhi.</p>
 <p>First out gets 0 points, second out gets 1, the bhabhi gets 3 and everyone else gets 2. When any score reaches 6 or more, the lowest total wins. Tied leaders share the win.</p>
-</details></main>
+</details></main><div id="flight" aria-hidden="true"></div>
 <script>let state=null,busy=false;const $=id=>document.getElementById(id);function el(tag,txt,cls){let e=document.createElement(tag);e.textContent=txt;if(cls)e.className=cls;return e}
 async function api(action,extra={}){
   if(busy){
@@ -235,6 +353,121 @@ async function request(action,extra){
   }catch(e){$('error').textContent=e instanceof TypeError||e.name==='TimeoutError'?'Connection interrupted. Retrying…':e.message}
 }
 function enter(action){api(action,{name:$('name').value,code:$('code').value.trim()})}
+const seatMap={
+ 3:[[50,91],[26,16],[74,16]],
+ 4:[[50,91],[12,50],[50,16],[88,50]],
+ 5:[[50,91],[12,50],[34,16],[66,16],[88,50]],
+ 6:[[50,91],[12,50],[23,16],[50,16],[77,16],[88,50]]
+}
+function positionSeat(seat,p,i,s){
+ if(s.phase==='lobby'||!seatMap[s.players.length])return
+ const relative=(i-s.me+s.players.length)%s.players.length
+ const [x,y]=seatMap[s.players.length][relative]
+ seat.className+=' placed'+(relative===0?' self':'')
+ const tone=['#91e5cf','#ffda9b','#b5caff','#f1bbd5','#c9bcff','#deeba4'][i]
+ seat.style.cssText='--x:'+x+'%;--y:'+y+'%;--tone:'+tone
+}
+function fanAngles(i,length,step){
+ const fraction=length<=1?0:(2*i/(length-1)-1)
+ const tilt=Math.min(6,(length-1)*.8,Math.max(0,(step-27)*.55))
+ return {angle:fraction*tilt,rise:fraction*fraction*tilt*2}
+}
+let soundContext,soundOn=false
+function note(hz,duration=.09,delay=0,volume=.035){
+ if(!soundOn||!soundContext||document.hidden)return
+ const ctx=soundContext,t=ctx.currentTime+delay
+ const wave=ctx.createOscillator(),gain=ctx.createGain()
+ wave.type='triangle'
+ wave.frequency.setValueAtTime(hz,t)
+ wave.frequency.exponentialRampToValueAtTime(hz*.84,t+duration)
+ gain.gain.setValueAtTime(.0001,t)
+ gain.gain.exponentialRampToValueAtTime(volume,t+.006)
+ gain.gain.exponentialRampToValueAtTime(.0001,t+duration)
+ wave.connect(gain).connect(ctx.destination)
+ wave.start(t);wave.stop(t+duration+.01)
+}
+async function toggleSound(){
+ try{
+   if(!soundContext)soundContext=new (window.AudioContext||window.webkitAudioContext)()
+   if(!soundOn)await soundContext.resume()
+   else await soundContext.suspend()
+   soundOn=!soundOn
+   $('audioBtn').textContent=soundOn?'Sound on':'Sound off'
+   $('audioBtn').setAttribute('aria-pressed',String(soundOn))
+   note(690)
+ }catch{$('error').textContent='Sound is unavailable in this browser.'}
+}
+function screenLabel(){
+ const active=!!document.fullscreenElement||document.body.classList.contains('focus')
+ $('screenBtn').textContent=active?'Exit fullscreen':'Fullscreen'
+ $('screenBtn').setAttribute('aria-pressed',String(active))
+}
+async function toggleScreen(){
+ if(document.fullscreenElement){
+   await document.exitFullscreen()
+ }else if(document.body.classList.contains('focus')){
+   document.body.classList.remove('focus')
+ }else{
+   try{await document.documentElement.requestFullscreen()}
+   catch{document.body.classList.add('focus')}
+ }
+ screenLabel()
+}
+if(typeof window!=='undefined'){
+ document.addEventListener('fullscreenchange',screenLabel)
+ document.addEventListener('keydown',e=>{
+   if(e.key==='Escape'){document.body.classList.remove('focus');screenLabel()}
+ })
+}
+function collectCards(s,previous){
+ if(previous?.phase!=='playing'||previous.round!==s.round||!s.last.length||
+    JSON.stringify(s.last)===JSON.stringify(previous.last))return
+ const pickup=s.pickup!=null
+ if(pickup){note(340,.18,.35);note(230,.19,.48)}
+ if(!motionOK())return
+ const destination=pickup?$('players').children[s.pickup]:$('caption')
+ const target=destination.getBoundingClientRect()
+ const source=$('trick').getBoundingClientRect()
+ const overlay=$('flight')
+ const onTable=!s.trick.length
+ const faces=Array.from($('trick').children)
+ const width=faces[0]?.offsetWidth||50
+ const height=faces[0]?.offsetHeight||70
+ s.last.forEach((t,i)=>{
+   const face=onTable?faces[i]:null
+   const r=face?.getBoundingClientRect()
+   const x=r?r.left:source.left+source.width/2-width/2+(i-(s.last.length-1)/2)*width*.5
+   const y=r?r.top:source.top+(source.height-height)/2
+   const fly=card(t.c,null,'')
+   fly.style.cssText='left:'+x+'px;top:'+y+'px;width:'+width+'px;height:'+height+'px'
+   overlay.append(fly)
+   const dx=target.left+target.width/2-x-width/2
+   const dy=target.top+target.height/2-y-height/2
+   const delay=onTable?440:0
+   if(face)face.animate([{opacity:1},{opacity:0}],{duration:100,delay,fill:'forwards'})
+   const anim=fly.animate([{opacity:0,transform:'scale(1)'},{opacity:1,offset:.12},{opacity:1,offset:.7},{opacity:0,transform:'translate('+dx+'px,'+dy+'px) scale(.25) rotate(15deg)'}],{delay,duration:360+i*20,fill:'both',easing:'ease-in-out'})
+   anim.onfinish=()=>fly.remove()
+ })
+ if(onTable){
+   const event=s.last
+   setTimeout(()=>{
+     if(state?.last!==event||state.trick.length)return
+     $('trick').replaceChildren()
+     $('caption').textContent='Pile '+s.pileCount
+   },620)
+ }
+}
+function playEffects(s,previous){
+ if(s.phase==='playing'&&previous?.phase!=='playing'){
+   for(let k=0;k<12;k++)note(230+k%3*35,.045,.5+k*.085,.02)
+ }else if(s.phase==='ended'&&previous?.phase==='playing'){
+   ;[440,554,660].forEach((n,i)=>note(n,.2,i*.11))
+ }else if(s.legal.length&&!previous?.legal?.length){
+   note(620,.12);note(820,.14,.1)
+ }else if(s.phase==='playing'&&previous?.turn!==s.turn)note(290,.06)
+ collectCards(s,previous)
+}
+
 const suitOrder='♠♥♣♦'
 function ordered(hand,mode){
  const delta=(a,b)=>suitOrder.indexOf(a.s)-suitOrder.indexOf(b.s)
@@ -246,7 +479,7 @@ function ordered(hand,mode){
 function layout(count,width){
  const mobile=width<710
  const cw=Math.min(width,mobile?62:94)
- const minStep=mobile?29:38
+ const minStep=mobile?31:39
  const cap=Math.max(1,1+Math.floor((width-cw)/minStep))
  const rows=Math.max(1,Math.ceil(count/cap))
  const lengths=Array.from({length:rows},(_,i)=>Math.floor(count/rows)+Number(i<count%rows))
@@ -267,7 +500,13 @@ function drawHand(s){
  let offset=0
  holder.replaceChildren(...lengths.map(length=>{
    const row=el('div','','row')
-   row.append(...cards.slice(offset,offset+length))
+   const group=cards.slice(offset,offset+length)
+   group.forEach((b,i)=>{
+     const {angle,rise}=fanAngles(i,length,step)
+     b.style.setProperty('--tilt',angle+'deg')
+     b.style.setProperty('--lift',rise+'px')
+   })
+   row.append(...group)
    offset+=length
    return row
  }))
@@ -364,8 +603,9 @@ function seat(p,i,s){
  const info=el('div','')
  const title=p.name+(i===s.me?' · You':'')
  info.append(el('b',title),el('small',s.phase==='lobby'?(p.bot?'Bot':'Ready'):p.count+' cards · '+p.points+' pts'))
- seat.title=title+' · '+p.points+' penalty points'
+ seat.title=title+' · '+p.count+' cards · '+p.points+' penalty points'
  seat.append(el('span',p.bot?'♟':Array.from(p.name)[0].toUpperCase(),'avatar'),info)
+ positionSeat(seat,p,i,s)
  return seat
 }
 function render(previous){let s=state;$('home').style.display='none';$('game').style.display='block';$('room').textContent='ROOM '+s.code+' · ROUND '+s.round;$('status').textContent=s.log||'';$('players').replaceChildren(...s.players.map((p,i)=>seat(p,i,s)))
@@ -386,13 +626,14 @@ if(s.phase==='lobby'){
 $('caption').textContent=(s.trick.length?'Current trick':s.last.length?'Previous trick':'')+(s.pileCount?' · Pile '+s.pileCount:'')
 drawHand(s)
  tableCards(s,previous)
+ playEffects(s,previous)
  if(s.phase==='playing'&&!s.trick.length&&!s.last.length&&previous?.phase!=='playing'&&(!previous||previous.phase))deal(s)
  tick()
 }
 function tick(){
  if(state?.phase==='playing')$('bar').style.width=Math.max(0,Math.min(100,(state.deadline-Date.now())/300))+'%'
  if(state?.phase==='playing')$('timer').textContent=(state.turn===state.me?'YOUR TURN':state.players[state.turn].name+'’s turn')+' · '+Math.min(30,Math.max(0,Math.ceil((state.deadline-Date.now())/1000)))+'s';else $('timer').textContent=state?.phase==='ended'?(state.matchOver?'Match over':'Round over'):'Waiting for players'}
-function leave(){state=null;$('shuffle').replaceChildren();$('error').textContent='';sessionStorage.removeItem('thulla');$('game').style.display='none';$('home').style.display='block'}
+function leave(){if(typeof window!=='undefined'){document.body.classList.remove('focus');screenLabel()}state=null;$('flight').replaceChildren();$('shuffle').replaceChildren();$('error').textContent='';sessionStorage.removeItem('thulla');$('game').style.display='none';$('home').style.display='block'}
 async function copyCode(link=false){
   setTimeout(()=>{if(/copied$/.test($('error').textContent))$('error').textContent=''},2500)
   const value=link?location.origin+'/?room='+state.code:state.code

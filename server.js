@@ -8,7 +8,7 @@ function start(g){
    for(const p of g.players)p.points=0
  }
  g.matchOver=false
- g.pile=[]
+ g.pile=[];g.pickup=null
  g.opening=true
  for(const p of g.players)p.penalty=0
  delete g.loser;g.phase='playing';g.round=(g.round||0)+1;g.last=[];g.trick=[];g.finished=[];g.log='Ace of spades opens';
@@ -33,6 +33,7 @@ function play(g,i,c){if(g.phase!=='playing'||g.turn!==i)throw Error('Not your tu
  g.last=g.trick
  g.trick=[]
  g.turn=win
+ g.pickup=cut&&!g.opening?win:null
  if(cut&&!g.opening){
    leader.hand.push(...cards)
    g.log=leader.name+' takes the thulla and leads'
@@ -66,7 +67,7 @@ function finishRound(g,loser){
  }
 }
 function auto(g){let p=g.players[g.turn];let cards=legal(g,p).slice().sort((a,b)=>a.r-b.r);let c=g.trick.length?cards[0]:cards.at(-1);if(g.trick.length&&c.s!==g.trick[0].c.s)c=cards.at(-1);if(c)play(g,g.turn,c)}
-function view(g,id){let i=g.players.findIndex(p=>p.id===id);if(i<0)throw Error('Unknown player');return {dealer:g.dealer,matchOver:!!g.matchOver,pileCount:g.pile?.length||0,code:g.code,round:g.round||0,phase:g.phase,public:g.public,me:i,players:g.players.map(p=>({points:p.points||0,penalty:p.penalty||0,name:p.name,count:p.hand?.length||0,bot:p.bot,games:p.games||0,losses:p.losses||0})),hand:g.players[i].hand||[],legal:g.phase==='playing'&&g.turn===i?legal(g,g.players[i]):[],turn:g.turn,trick:g.trick,last:g.last,log:g.log,deadline:g.deadline,loser:g.loser,host:i===host(g)}}
+function view(g,id){let i=g.players.findIndex(p=>p.id===id);if(i<0)throw Error('Unknown player');return {pickup:g.pickup??null,dealer:g.dealer,matchOver:!!g.matchOver,pileCount:g.pile?.length||0,code:g.code,round:g.round||0,phase:g.phase,public:g.public,me:i,players:g.players.map(p=>({points:p.points||0,penalty:p.penalty||0,name:p.name,count:p.hand?.length||0,bot:p.bot,games:p.games||0,losses:p.losses||0})),hand:g.players[i].hand||[],legal:g.phase==='playing'&&g.turn===i?legal(g,g.players[i]):[],turn:g.turn,trick:g.trick,last:g.last,log:g.log,deadline:g.deadline,loser:g.loser,host:i===host(g)}}
 function add(g,name,bot=false){if(g.players.length>=6||g.phase!=='lobby')throw Error('Room unavailable');let p={id:token(),name:String(name||'Guest').trim().slice(0,24)||'Guest',bot,hand:[]};let base=p.name,n=2;while(g.players.some(x=>x.name===p.name))p.name=base.slice(0,20)+' '+n++;p.seen=Date.now();g.players.push(p);return p.id}
 function create(pub){let code;do{code=crypto.randomBytes(3).toString('hex').toUpperCase()}while(rooms.has(code));if(rooms.size>=1000)throw Error('Server full');let g={created:Date.now(),updated:Date.now(),code,public:pub,phase:'lobby',players:[],trick:[],last:[],log:'Waiting for players'};rooms.set(code,g);return g}
 

@@ -14,7 +14,7 @@ test('cut immediately restores a finished leader',()=>{
  assert.throws(()=>play(g,1,b.hand[0]),/Illegal/)
  play(g,1,b.hand[1]);play(g,2,c.hand[0])
  assert.equal(a.hand.length,3);assert.equal(g.turn,0)
- assert.deepEqual(g.finished,[2])
+ assert.deepEqual(g.finished,[2]);assert.equal(view(g,b.id).pickup,0)
 })
 test('public matching, moderation, host transfer and expiry',()=>{
  const a=action({action:'match',name:'Alex'})
@@ -101,7 +101,7 @@ test('opening cut goes to pile, not the ace holder',()=>{
  g.players[0].hand=[{s:'♠',r:14},{s:'♠',r:2}]
  g.players[1].hand=[{s:'♥',r:3},{s:'♥',r:4}]
  for(let i=0;i<2;i++)play(g,i,g.players[i].hand[0])
- assert.equal(g.pile.length,2)
+ assert.equal(g.pile.length,2);assert.equal(view(g,g.players[0].id).pickup,null)
  assert.equal(g.players[0].hand.length,1)
  assert.equal(g.turn,0)
  assert.equal(g.opening,false)
@@ -174,4 +174,25 @@ test('responsive rows fit the table and keep visible tap targets',()=>{
  assert.deepEqual(ordered(hand,'high').map(c=>c.r),[14,5,9])
  assert.deepEqual(ordered(hand,'rank').map(c=>c.r),[14,9,5])
  assert.deepEqual(ordered(hand,'dealt').map(c=>c.r),[9,5,14])
+})
+test('all table sizes put the viewer below unique opponent positions',()=>{
+ const src=require('node:fs').readFileSync('index.html','utf8')
+ const {positionSeat,fanAngles}=new Function(src.slice(src.indexOf('const seatMap'),src.indexOf('let soundContext'))+';return {positionSeat,fanAngles}')()
+ for(let size=3;size<=6;size++){
+   for(let me=0;me<size;me++){
+     const seats=new Set()
+     for(let i=0;i<size;i++){
+       const seat={style:{},className:''}
+       positionSeat(seat,{},i,{phase:'playing',players:Array(size),me})
+       assert.equal(seat.className.includes('self'),i===me)
+       if(i===me)assert.match(seat.style.cssText,/--x:50%;--y:91%/)
+       seats.add(seat.style.cssText.split('--tone')[0])
+     }
+     assert.equal(seats.size,size)
+   }
+ }
+ for(let n=1;n<=52;n++){
+   const a=fanAngles(0,n,40),b=fanAngles(n-1,n,40)
+   assert.ok(a.angle+b.angle===0&&a.rise===b.rise&&b.angle<=6)
+ }
 })

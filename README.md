@@ -1,4 +1,4 @@
-# Thulla Online 0.6
+# Thulla Online 0.7
 
 Run node server.js with Node 22 or newer. Open http://localhost:3000 in separate tabs. No dependencies. Run node --test. On machines without loopback connections, set IN_PROCESS=1 to substitute an in-memory transport for the HTTP test.
 
@@ -11,3 +11,5 @@ Deploy render.yaml as a single free Node web service. The build runs tests. Heal
 
 
 The initial dealer is random and rotates one seat every round. Each full deck is independently shuffled using Fisher-Yates and crypto.randomInt, then dealt one card at a time starting after the dealer. Sort controls change only your own view.
+
+Your seat is always at the bottom. Use Sound to enable optional game cues and Fullscreen for a larger table. Reduced motion follows the device setting.
