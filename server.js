@@ -1,13 +1,64 @@
 const http=require('node:http'), fs=require('node:fs'), path=require('node:path'), crypto=require('node:crypto');
 const store=process.env.DATA_DIR; const file=store&&path.join(store,'rooms.json'); const rooms=new Map(); if(file){fs.mkdirSync(store,{recursive:true});if(fs.existsSync(file))for(const g of JSON.parse(fs.readFileSync(file,'utf8')))rooms.set(g.code,g)} function save(){if(file){fs.writeFileSync(file+'.tmp',JSON.stringify([...rooms.values()]));fs.renameSync(file+'.tmp',file)}} const limits=new Map(); const suits=['♠','♥','♣','♦']; const token=()=>crypto.randomBytes(16).toString('hex');
 function deck(){let d=suits.flatMap(s=>Array.from({length:13},(_,i)=>({s,r:i+2})));for(let i=d.length-1;i>0;i--){let j=crypto.randomInt(i+1);[d[i],d[j]]=[d[j],d[i]]}return d}
-function start(g){delete g.loser;g.phase='playing';g.round=(g.round||0)+1;g.last=[];g.trick=[];g.finished=[];g.log='Ace of spades opens';let d=deck();g.players.forEach(p=>p.hand=[]);d.forEach((c,i)=>g.players[i%g.players.length].hand.push(c));g.turn=g.players.findIndex(p=>p.hand.some(c=>c.s==='♠'&&c.r===14));g.first=true;g.deadline=Date.now()+30000;}
+function start(g){
+ if(g.matchOver){
+   g.round=0
+   for(const p of g.players)p.points=0
+ }
+ g.matchOver=false
+ g.pile=[]
+ g.opening=true
+ for(const p of g.players)p.penalty=0
+ delete g.loser;g.phase='playing';g.round=(g.round||0)+1;g.last=[];g.trick=[];g.finished=[];g.log='Ace of spades opens';let d=deck();g.players.forEach(p=>p.hand=[]);d.forEach((c,i)=>g.players[i%g.players.length].hand.push(c));g.turn=g.players.findIndex(p=>p.hand.some(c=>c.s==='♠'&&c.r===14));g.first=true;g.deadline=Date.now()+30000;}
 function legal(g,p){if(g.first)return p.hand.filter(c=>c.s==='♠'&&c.r===14);let s=g.trick[0]?.c.s;return s&&p.hand.some(c=>c.s===s)?p.hand.filter(c=>c.s===s):p.hand}
 function next(g,i){for(let k=1;k<=g.players.length;k++){let n=(i+k)%g.players.length;if(g.players[n].hand.length)return n}return i}
-function play(g,i,c){if(g.phase!=='playing'||g.turn!==i)throw Error('Not your turn');let p=g.players[i];let a=legal(g,p).find(x=>x.s===c.s&&x.r===c.r);if(!a)throw Error('Illegal card');let lead=g.trick[0]?.c.s;p.hand.splice(p.hand.indexOf(a),1);g.trick.push({i,c:a});g.first=false;let off=lead&&a.s!==lead;let active=g.players.filter(x=>x.hand.length).length;let n=next(g,i);let done=off||g.trick.some(t=>t.i===n)||active===0; if(!p.hand.length&&!g.finished.includes(i))g.finished.push(i);
-if(done){let win=g.trick.filter(t=>t.c.s===g.trick[0].c.s).reduce((a,b)=>a.c.r>b.c.r?a:b).i;g.last=g.trick.slice();if(off){g.players[win].hand.push(...g.trick.map(t=>t.c));g.finished=g.finished.filter(x=>x!==win);g.log=g.players[win].name+' gets a Thulla!';}else g.log='Trick discarded · '+g.players[win].name+' leads';g.trick=[];g.turn=g.players[win].hand.length?win:next(g,win);if(!off)g.log='Trick discarded · '+g.players[g.turn].name+' leads';if(g.players.filter(x=>x.hand.length).length<=1){g.phase='ended';g.loser=g.players.find(x=>x.hand.length)?.name||g.players[i].name;g.log=g.loser+' is the Thulla!';g.players.forEach(x=>{x.games=(x.games||0)+1;if(x===(g.players.find(y=>y.hand.length)||g.players[i]))x.losses=(x.losses||0)+1;});}}else g.turn=n;g.deadline=Date.now()+30000;}
+function play(g,i,c){if(g.phase!=='playing'||g.turn!==i)throw Error('Not your turn');let p=g.players[i];let a=legal(g,p).find(x=>x.s===c.s&&x.r===c.r);if(!a)throw Error('Illegal card');let lead=g.trick[0]?.c.s;p.hand.splice(p.hand.indexOf(a),1);g.trick.push({i,c:a});g.first=false;
+ const cut=lead&&a.s!==lead
+ if(!p.hand.length)g.finished.push(i)
+ g.deadline=Date.now()+30000
+ const n=next(g,i)
+ if(!cut&&!g.trick.some(t=>t.i===n)){g.turn=n;return}
+ const win=g.trick.filter(t=>t.c.s===g.trick[0].c.s).reduce((x,y)=>x.c.r>y.c.r?x:y).i
+ const leader=g.players[win]
+ const cards=g.trick.map(t=>t.c)
+ g.last=g.trick
+ g.trick=[]
+ g.turn=win
+ if(cut&&!g.opening){
+   leader.hand.push(...cards)
+   g.log=leader.name+' takes the thulla and leads'
+ }else{
+   g.pile.push(...cards)
+   g.log='Trick to pile · '+leader.name+' leads'
+   if(!leader.hand.length){
+     leader.hand.push(g.pile.splice(crypto.randomInt(g.pile.length),1)[0])
+     g.log=leader.name+' draws from the pile and leads'
+   }
+ }
+ g.opening=false
+ g.finished=g.finished.filter(j=>j!==win)
+ if(g.finished.length===g.players.length-1)finishRound(g,win)
+}
+function finishRound(g,loser){
+ g.phase='ended'
+ g.loser=g.players[loser].name
+ g.players.forEach((p,i)=>{
+   p.games=(p.games||0)+1
+   if(i===loser)p.losses=(p.losses||0)+1
+   p.penalty=i===loser?3:Math.min(2,g.finished.indexOf(i))
+   p.points=(p.points||0)+p.penalty
+ })
+ g.matchOver=g.players.some(p=>p.points>=6)
+ g.log=g.loser+' is the bhabhi (+3)'
+ if(g.matchOver){
+   const min=Math.min(...g.players.map(p=>p.points))
+   const winners=g.players.filter(p=>p.points===min).map(p=>p.name)
+   g.log+=' · '+(winners.length>1?'Joint winners — ':'Winner — ')+winners.join(', ')+' ('+min+' pts)'
+ }
+}
 function auto(g){let p=g.players[g.turn];let cards=legal(g,p).slice().sort((a,b)=>a.r-b.r);let c=g.trick.length?cards[0]:cards.at(-1);if(g.trick.length&&c.s!==g.trick[0].c.s)c=cards.at(-1);if(c)play(g,g.turn,c)}
-function view(g,id){let i=g.players.findIndex(p=>p.id===id);if(i<0)throw Error('Unknown player');return {code:g.code,round:g.round||0,phase:g.phase,public:g.public,me:i,players:g.players.map(p=>({name:p.name,count:p.hand?.length||0,bot:p.bot,games:p.games||0,losses:p.losses||0})),hand:g.players[i].hand||[],legal:g.phase==='playing'&&g.turn===i?legal(g,g.players[i]):[],turn:g.turn,trick:g.trick,last:g.last,log:g.log,deadline:g.deadline,loser:g.loser,host:i===host(g)}}
+function view(g,id){let i=g.players.findIndex(p=>p.id===id);if(i<0)throw Error('Unknown player');return {matchOver:!!g.matchOver,pileCount:g.pile?.length||0,code:g.code,round:g.round||0,phase:g.phase,public:g.public,me:i,players:g.players.map(p=>({points:p.points||0,penalty:p.penalty||0,name:p.name,count:p.hand?.length||0,bot:p.bot,games:p.games||0,losses:p.losses||0})),hand:g.players[i].hand||[],legal:g.phase==='playing'&&g.turn===i?legal(g,g.players[i]):[],turn:g.turn,trick:g.trick,last:g.last,log:g.log,deadline:g.deadline,loser:g.loser,host:i===host(g)}}
 function add(g,name,bot=false){if(g.players.length>=6||g.phase!=='lobby')throw Error('Room unavailable');let p={id:token(),name:String(name||'Guest').trim().slice(0,24)||'Guest',bot,hand:[]};let base=p.name,n=2;while(g.players.some(x=>x.name===p.name))p.name=base.slice(0,20)+' '+n++;p.seen=Date.now();g.players.push(p);return p.id}
 function create(pub){let code;do{code=crypto.randomBytes(3).toString('hex').toUpperCase()}while(rooms.has(code));if(rooms.size>=1000)throw Error('Server full');let g={created:Date.now(),updated:Date.now(),code,public:pub,phase:'lobby',players:[],trick:[],last:[],log:'Waiting for players'};rooms.set(code,g);return g}
 

@@ -89,3 +89,48 @@ test('client practice, reload and leave with simulated DOM',async()=>{
  assert.equal(page.sessionStorage.thulla,undefined)
 })
 
+function fixture(){
+ const g=create(false)
+ for(const name of ['A','B','C'])add(g,name)
+ start(g)
+ g.turn=0
+ return g
+}
+test('opening cut goes to pile, not the ace holder',()=>{
+ const g=fixture()
+ g.players[0].hand=[{s:'♠',r:14},{s:'♠',r:2}]
+ g.players[1].hand=[{s:'♥',r:3},{s:'♥',r:4}]
+ for(let i=0;i<2;i++)play(g,i,g.players[i].hand[0])
+ assert.equal(g.pile.length,2)
+ assert.equal(g.players[0].hand.length,1)
+ assert.equal(g.turn,0)
+ assert.equal(g.opening,false)
+})
+test('last-card winner draws, penalty totals end and reset the match',()=>{
+ const g=fixture()
+ for(let round=1;round<=2;round++){
+   g.first=g.opening=false
+   g.players.forEach((p,i)=>p.hand=[{s:'♥',r:10-i}])
+   for(let i=0;i<3;i++)play(g,i,g.players[i].hand[0])
+   assert.equal(g.players[0].hand.length,1)
+   assert.equal(g.pile.length,2)
+   assert.deepEqual(g.players.map(p=>p.points),[3*round,0,round])
+   assert.equal(g.matchOver,round===2)
+   if(round===2)assert.match(g.log,/Winner — B/)
+   start(g);g.turn=0
+ }
+ assert.equal(g.round,1)
+ assert.deepEqual(g.players.map(p=>p.points),[0,0,0])
+})
+test('six seats preserve all cards and score middle finishers',()=>{
+ const g=create(false)
+ for(let i=0;i<6;i++)add(g,'Seat '+i)
+ start(g)
+ for(let j=0;j<5000&&g.phase==='playing';j++){
+   auto(g)
+   const cards=[...g.pile,...g.trick.map(t=>t.c),...g.players.flatMap(p=>p.hand)]
+   assert.equal(cards.length,52)
+   assert.equal(new Set(cards.map(c=>c.s+c.r)).size,52)
+ }
+ assert.deepEqual(g.players.map(p=>p.points).sort(),[0,1,2,2,2,3])
+})

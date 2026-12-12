@@ -92,14 +92,14 @@ main{padding:6px 0 20px;width:94%}header{padding-bottom:6px}h1{font-size:18px}he
 #hand{padding-right:24px;row-gap:8px}#hand .card,#hand .card:last-child{width:56px;height:78px;margin-right:-24px;padding:5px;font-size:18px}#hand em{font-size:22px;bottom:5px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-</style>
+#results:not(:empty){margin:22px 0;overflow-wrap:anywhere}details{max-width:700px;margin:auto}summary{text-align:center}.ended .rack{display:none}</style>
 </head>
 <body>
 <main>
 <header>
 <h1>THULLA <em>ONLINE</em>
 </h1>
-<span class="muted">BETA / 04</span>
+<span class="muted">BETA / 05</span>
 </header>
 <section id="home" class="panel">
 <div aria-hidden="true" class="fan"><b>K♣</b><b>A♥</b><b>A♠</b></div><h2>Last one holding cards loses.</h2>
@@ -112,10 +112,7 @@ main{padding:6px 0 20px;width:94%}header{padding-bottom:6px}h1{font-size:18px}he
 </div>
 <div class="join"><input aria-label="Room code" maxlength="6" id="code" placeholder="Room code">
 <button onclick="enter('join')">Join room</button></div>
-<details>
-<summary>Rules</summary>
-<p>Ace of spades opens. Follow the lead suit if possible. If you cannot, discard any card: the highest card of the lead suit takes the entire trick and leads next. Otherwise the completed trick is discarded. Empty your hand to escape; the last player holding cards loses.</p>
-</details>
+
 </section>
 <section id="game">
 <div class="panel">
@@ -140,14 +137,20 @@ main{padding:6px 0 20px;width:94%}header{padding-bottom:6px}h1{font-size:18px}he
 <p id="status" aria-live="polite"></p><p id="timer">
 </p><div id="progress"><div id="bar"></div></div>
 </div>
-<div class="rack"><div class="handhead"><strong id="count">Your hand</strong><span id="hint"></span></div>
+<div class="players" id="results"></div><div class="rack"><div class="handhead"><strong id="count">Your hand</strong><span id="hint"></span></div>
 <div id="hand" class="cards">
 </div>
 </div>
 </section>
 <p id="error" role="alert">
 </p>
-</main>
+<details>
+<summary>How to play &amp; scoring</summary>
+<p>Deal the whole deck. The ace of spades opens. Match the suit led whenever possible. If you have none, play any other suit to end the trick immediately.</p>
+<p>The highest card in the original suit leads next. On the opening trick, all played cards go to the pile. After that, an off-suit play makes the player with the highest card in the original suit pick up the trick. If everyone follows suit, the trick goes to the pile.</p>
+<p>Empty your hand to escape. If your last card wins a trick that goes to the pile, draw one card from the pile and lead with it. The last player with cards is the bhabhi.</p>
+<p>First out gets 0 points, second out gets 1, the bhabhi gets 3 and everyone else gets 2. When any score reaches 6 or more, the lowest total wins. Tied leaders share the win.</p>
+</details></main>
 <script>let state=null,busy=false;const $=id=>document.getElementById(id);function el(tag,txt,cls){let e=document.createElement(tag);e.textContent=txt;if(cls)e.className=cls;return e}
 async function api(action,extra={}){
   if(busy){
@@ -197,16 +200,17 @@ function seat(p,i,s){
  const seat=el('div','','player '+(s.phase==='playing'&&s.turn===i?'active':''))
  const info=el('div','')
  const title=p.name+(i===s.me?' · You':'')
- info.append(el('b',title),el('small',s.phase==='lobby'?(p.bot?'Bot':'Ready'):p.count+' cards · '+p.losses+'L'))
- seat.title=title+' · '+p.losses+' losses'
+ info.append(el('b',title),el('small',s.phase==='lobby'?(p.bot?'Bot':'Ready'):p.count+' cards · '+p.points+' pts'))
+ seat.title=title+' · '+p.points+' penalty points'
  seat.append(el('span',p.bot?'♟':Array.from(p.name)[0].toUpperCase(),'avatar'),info)
  return seat
 }
 function render(){let s=state;$('home').style.display='none';$('game').style.display='block';$('room').textContent='ROOM '+s.code+' · ROUND '+s.round;$('status').textContent=s.log||'';$('players').replaceChildren(...s.players.map((p,i)=>seat(p,i,s)))
+$('results').replaceChildren(...(s.phase==='ended'?[...s.players].sort((a,b)=>a.points-b.points).map(p=>el('div',p.name+'  +'+p.penalty+' → '+p.points+' pts','player')):[]))
 $('game').className=s.phase+(s.legal.length?' mine':'')
 $('count').textContent='Your hand · '+s.hand.length
-$('hint').textContent=s.phase==='ended'?'Round over':!s.hand.length?'Hand cleared':!s.legal.length?'Waiting for your turn':s.trick.length?(s.legal[0].s===s.trick[0].c.s?'Follow suit '+s.trick[0].c.s:'Off suit · Play any card'):!s.last.length?'Play A ♠':'Lead any card'
-$('controls').replaceChildren();for(let [label,action,show] of [['Add bot','bot',s.host&&s.phase==='lobby'&&s.players.length<6],['Start game','start',s.host&&s.phase==='lobby'&&s.players.length>=3],['Play again','restart',s.host&&s.phase==='ended']])if(show){let b=el('button',label,'primary');b.onclick=()=>api(action);$('controls').append(b)}
+$('hint').textContent=s.phase==='ended'?(s.matchOver?'Match over':'Round over'):!s.hand.length?'Hand cleared':!s.legal.length?'Waiting for your turn':s.trick.length?(s.legal[0].s===s.trick[0].c.s?'Follow suit '+s.trick[0].c.s:'Off suit · Play any card'):!s.last.length?'Play A ♠':'Lead any card'
+$('controls').replaceChildren();for(let [label,action,show] of [['Add bot','bot',s.host&&s.phase==='lobby'&&s.players.length<6],['Start game','start',s.host&&s.phase==='lobby'&&s.players.length>=3],[s.matchOver?'New match':'Next round','restart',s.host&&s.phase==='ended']])if(show){let b=el('button',label,'primary');b.onclick=()=>api(action);$('controls').append(b)}
 if(s.phase==='lobby'){
   $('status').textContent=(s.public?'Public match':'Private room')+' · '+s.players.length+'/6 seated · '+(s.host?'Start with 3 or more players.':'Waiting for the host to start.')
   if(s.host)s.players.forEach((p,i)=>{
@@ -216,11 +220,11 @@ if(s.phase==='lobby'){
     $('controls').append(b)
   })
 }
-$('caption').textContent=s.trick.length?'Current trick':s.last.length?'Previous trick':''
+$('caption').textContent=(s.trick.length?'Current trick':s.last.length?'Previous trick':'')+(s.pileCount?' · Pile '+s.pileCount:'')
 $('trick').replaceChildren(...(s.trick?.length?s.trick:s.last||[]).map(t=>card(t.c,null,s.players[t.i].name)));$('hand').replaceChildren(...s.hand.slice().sort((a,b)=>a.s.localeCompare(b.s)||a.r-b.r).map(c=>{let b=card(c,()=>api('play',{card:c}));b.disabled=!s.legal.some(x=>x.s===c.s&&x.r===c.r);return b}));tick()}
 function tick(){
  if(state?.phase==='playing')$('bar').style.width=Math.max(0,Math.min(100,(state.deadline-Date.now())/300))+'%'
- if(state?.phase==='playing')$('timer').textContent=(state.turn===state.me?'YOUR TURN':state.players[state.turn].name+'’s turn')+' · '+Math.max(0,Math.ceil((state.deadline-Date.now())/1000))+'s';else $('timer').textContent=state?.phase==='ended'?'Game over':'Waiting for players'}
+ if(state?.phase==='playing')$('timer').textContent=(state.turn===state.me?'YOUR TURN':state.players[state.turn].name+'’s turn')+' · '+Math.max(0,Math.ceil((state.deadline-Date.now())/1000))+'s';else $('timer').textContent=state?.phase==='ended'?(state.matchOver?'Match over':'Round over'):'Waiting for players'}
 function leave(){state=null;$('error').textContent='';sessionStorage.removeItem('thulla');$('game').style.display='none';$('home').style.display='block'}
 async function copyCode(link=false){
   setTimeout(()=>{if(/copied$/.test($('error').textContent))$('error').textContent=''},2500)
