@@ -227,3 +227,26 @@ test('every numeric card displays the correct number of suit marks',()=>{
    assert.ok(face.children.every(x=>x.text===s))
  }
 })
+test('roasts fire only for fresh pickups and choose suitable voice scripts',()=>{
+ const src=require('node:fs').readFileSync('index.html','utf8')
+ const calls=[]
+ const code=src.slice(src.indexOf('const jokes='),src.indexOf('function silenceRoast'))+
+ src.slice(src.indexOf('function reactionFor'),src.indexOf('if(typeof window',src.indexOf('function reactionFor')))+
+ src.slice(src.indexOf('function newFinish'),src.indexOf('function visibleTrick'))
+ const {reactionFor,voiceLine,jokes}=new Function('showRoast',code+';return {reactionFor,voiceLine,jokes}')((...args)=>calls.push(args))
+ const prev={round:1,phase:'playing',last:[]}
+ const s={...prev,last:[{i:0,c:{s:'♥',r:7}},{i:1,c:{s:'♦',r:3}}],players:[{name:'Host'},{name:'Guest'}],pickup:null}
+ reactionFor(s,prev)
+ s.pickup=0
+ reactionFor(s,s)
+ reactionFor(s,undefined)
+ assert.equal(calls.length,0)
+ reactionFor(s,prev)
+ assert.equal(calls.length,1)
+ assert.equal(calls[0][1],'Host')
+ for(const line of jokes){
+   assert.equal(voiceLine(line,[{lang:'en-US'},{lang:'hi-IN'},{lang:'pa-IN'}]).text,line[3])
+   assert.equal(voiceLine(line,[{lang:'hi_IN'}]).text,line[4])
+   assert.equal(voiceLine(line,[]).text,line[2])
+ }
+})

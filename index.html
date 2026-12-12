@@ -335,13 +335,49 @@ input::placeholder{color:#a6b6d8}
 @media(max-height:540px) and (orientation:landscape){
  #trick .card .art b{font-size:9px}
 }
+/* Midnight slate and soft brass */
+:root{--gold:#e4c993;--mint:#a1d3cc}
+body{background:radial-gradient(ellipse at top,#22303d,#121b26 52%,#0d141d);color:#f0efe9}
+header nav button,button,#sort{background:#202e3b;border-color:#41505e;color:#e3e9ed}
+button:hover,header nav button:hover{background:#324456}
+button.primary,header nav button[aria-pressed=true],.mine .center #timer{background:#e1c898;color:#29241c;border-color:#e5d0a9;box-shadow:none}
+button.primary:hover{background:#f1dbb0}
+#home{background:linear-gradient(145deg,#283c48,#192532 80%);border-color:#415360}
+input{background:#111d28}
+.muted,header .version,input::placeholder{color:#b3c1c9}
+.table{background:repeating-linear-gradient(40deg,#ffffff02 0 1px,transparent 1px 4px),radial-gradient(ellipse at 50% 44%,#395c68,#294854 59%,#203844);border-color:#192832;box-shadow:0 0 0 1px #ae956f,0 0 0 4px #24313a,inset 0 0 0 1px #b09a76,inset 0 0 32px #081b2466,0 14px 32px #060a1344}
+.table:before{border-color:#e5d4ac44}
+.table:after{border-color:#e4e5ec15}
+#players .player,#results .player,.center #timer{background:#182732;border-color:#8096a35c;color:#f2f1ed}
+#players .placed.active,#players .placed.self.active{background:#2e3b41;outline:2px solid var(--gold);box-shadow:0 0 0 5px #e6c79016}
+#players .placed .avatar{filter:saturate(.65)}
+#players .placed.dealer:after{background:#ddc69d}
+#announce #status,.center #caption,#history,.player small{color:#c7d5dc}
+#hand .row .card.red,.center #trick .card.red,#flight .card.red{color:#b83048}
+.mine #hand .row .card:enabled{box-shadow:0 -3px #ddc69d,0 3px 10px #0003}
+#game button[onclick*="leave"]{background:#302a31;color:#e2b4b9;border-color:#58434c}
+#banter{margin:12px auto 0;display:flex;justify-content:center;align-items:center;gap:9px;flex-wrap:wrap}
+#banter button{font-size:13px;padding:8px 11px}
+#banter [aria-pressed=true]{border-color:#8ebbb5;color:#afe0d7}
+#banter small{width:100%;text-align:center;color:#bbcbd3}
+#reaction{display:flex;align-items:center;justify-content:center;gap:9px;background:#202e38;border:1px solid #b399684f;border-radius:14px;padding:9px 13px;max-width:100%;margin:5px auto;color:#f3dfb9;text-align:left;overflow-wrap:anywhere}
+#reaction[hidden]{display:none}
+#reaction strong{font-size:14px}
+#reaction small{display:block;color:#b4cfcf;font-size:12px}
+#reaction .emoji{font-size:26px}
+#announce:has(#reaction:not([hidden])) #status{display:none}
+.ended #announce:has(#reaction:not([hidden])) #status{display:block}
+#announce:has(#reaction:not([hidden])){gap:4px}
+@media(max-width:760px){#reaction{padding:6px 9px;margin:0}#reaction strong{font-size:12px}#reaction small{font-size:11px}#reaction .emoji{font-size:21px}}
+
+#reaction{width:fit-content}#previewSlot:empty{display:none}
 </style>
 </head>
 <body>
 <main>
 <header>
 <h1>THULLA <em>ONLINE</em>
-<span class="version">BETA / 08</span></h1>
+<span class="version">BETA / 09</span></h1>
 <nav><button id="audioBtn" aria-pressed="false" onclick="toggleSound()">Sound off</button><button id="screenBtn" aria-pressed="false" onclick="toggleScreen()">Fullscreen</button></nav>
 </header>
 <section id="home" class="panel">
@@ -380,11 +416,12 @@ input::placeholder{color:#a6b6d8}
 <p id="timer">
 </p><div id="progress"><div id="bar"></div></div>
 </div>
-</div><div id="announce"><p id="status" aria-live="polite"></p><details id="history"></details></div><div class="players" id="results"></div><div class="rack"><div class="handhead"><strong id="count">Your hand</strong><span id="hint"></span><select id="sort" aria-label="Sort hand" onchange="drawHand(state)"><option value="suit">Suit · Low first</option><option value="high">Suit · High first</option><option value="rank">Rank · High first</option><option value="dealt">As dealt</option></select></div>
+</div><div id="announce"><div id="reaction" role="status" hidden></div><p id="status" aria-live="polite"></p><details id="history"></details></div><div class="players" id="results"></div><div class="rack"><div class="handhead"><strong id="count">Your hand</strong><span id="hint"></span><select id="sort" aria-label="Sort hand" onchange="drawHand(state)"><option value="suit">Suit · Low first</option><option value="high">Suit · High first</option><option value="rank">Rank · High first</option><option value="dealt">As dealt</option></select></div>
 <div id="hand" class="cards">
 </div>
 </div>
 </section>
+<div id="banter"><button id="memeBtn" aria-pressed="true" onclick="toggleMemes()">Memes on</button><button id="previewBtn" onclick="previewRoast()">▶ Preview roast</button><small>Hindi jokes · Punjabi voice with sound on · Mild swearing</small></div><div id="previewSlot"></div>
 <p id="error" role="alert">
 </p>
 <details>
@@ -468,11 +505,103 @@ async function toggleSound(){
    if(!soundOn)await soundContext.resume()
    else await soundContext.suspend()
    soundOn=!soundOn
+   if(!soundOn)silenceRoast()
    $('audioBtn').textContent=soundOn?'Sound on':'Sound off'
    $('audioBtn').setAttribute('aria-pressed',String(soundOn))
    note(690)
  }catch{$('error').textContent='Sound is unavailable in this browser.'}
 }
+const jokes=[
+ ['😂','Abe saale, dukaan khol raha hai kya?','Oye khoteya, chakk hun saare patte!','ਓਏ ਖੋਤਿਆ, ਚੱਕ ਹੁਣ ਸਾਰੇ ਪੱਤੇ!','ओए खोतिया, चक्क हुण सारे पत्ते!'],
+ ['🤡','Bada aaya tha king, ban gaya coolie!','Oye oye, phas gaya shera!','ਓਏ ਓਏ, ਫਸ ਗਿਆ ਸ਼ੇਰਾ!','ओए ओए, फस गया शेरा!'],
+ ['😭','Bhai, patte khel raha hai ya jama kar raha hai?','Lai pharr, ik hor thulla!','ਲੈ ਫੜ, ਇੱਕ ਹੋਰ ਥੁੱਲਾ!','लै फड़, इक होर थुल्ला!'],
+ ['💀','Abe gadhe, ace dikhana zaroori tha?','Oye kamleya, hun bhugat!','ਓਏ ਕਮਲਿਆ, ਹੁਣ ਭੁਗਤ!','ओए कमलिया, हुण भुगत!'],
+ ['🫡','Kya chaal thi, khud ki hi baja li!','Wah bai wah, ki kitta ee!','ਵਾਹ ਬਈ ਵਾਹ, ਕੀ ਕੀਤਾ ਈ!','वाह बई वाह, की कित्ता ई!'],
+ ['🤣','Saale, poori baraat le jaa!','Chakk de phatte, naal chakk patte!','ਚੱਕ ਦੇ ਫੱਟੇ, ਨਾਲ ਚੱਕ ਪੱਤੇ!','चक्क दे फट्टे, नाल चक्क पत्ते!']
+]
+let memes=true,jokeTimer,spoken,lastJoke=-1
+function roastIndex(s){
+ const high=s.last.filter(t=>t.c.s===s.last[0].c.s).reduce((a,b)=>a.c.r>b.c.r?a:b)
+ const seed=s.last.reduce((n,t)=>n*17+t.c.r+t.i,s.round)
+ let index=seed%jokes.length
+ if(index===3&&high.c.r!==14)index=2
+ return index
+}
+function voiceLine(line,voices){
+ const options=[['pa',3],['hi',4],['en-IN',2],['en',2]]
+ for(const [lang,index] of options){
+   const voice=voices.find(v=>v.lang.replace('_','-').toLowerCase().split('-').slice(0,lang.split('-').length).join('-')===lang.toLowerCase())
+   if(voice)return {text:line[index],voice,lang:voice.lang}
+ }
+ return {text:line[2],lang:'en-IN'}
+}
+function silenceRoast(){
+ if(spoken&&typeof window!=='undefined')window.speechSynthesis?.cancel()
+ spoken=null
+}
+function playRoast(line){
+ if(!soundOn||!memes||document.hidden)return
+ // Alternating low and high drum strokes.
+ for(const [hz,offset] of [[125,0],[355,.09],[365,.17],[96,.28]])note(hz,.125,offset,.09)
+ try{
+   const synth=window.speechSynthesis
+   if(!synth||!window.SpeechSynthesisUtterance)return
+   silenceRoast()
+   const chosen=voiceLine(line,synth.getVoices())
+   const u=new window.SpeechSynthesisUtterance(chosen.text)
+   if(chosen.voice)u.voice=chosen.voice
+   u.lang=chosen.lang;u.pitch=1.08;u.rate=1.02;u.volume=.78
+   spoken=u
+   u.onend=u.onerror=()=>{if(spoken===u)spoken=null}
+   synth.speak(u)
+ }catch{spoken=null}
+}
+function hideRoast(){
+ clearTimeout(jokeTimer)
+ $('reaction').hidden=true
+ silenceRoast()
+}
+function toggleMemes(){
+ memes=!memes
+ $('memeBtn').setAttribute('aria-pressed',String(memes))
+ $('memeBtn').textContent=memes?'Memes on':'Memes off'
+ $('previewBtn').disabled=!memes
+ if(!memes)hideRoast()
+ try{localStorage.setItem('thullaMemes',String(memes))}catch{}
+}
+function showRoast(index,target){
+ if(!memes)return
+ const line=jokes[index]
+ lastJoke=index
+ clearTimeout(jokeTimer)
+ const box=$('reaction')
+ const slot=state?.phase?$('announce'):$('previewSlot')
+ if(box.parentNode!==slot)slot.prepend(box)
+ const words=el('div','')
+ words.append(el('strong',line[1]),el('small',target+' · '+line[2]))
+ box.replaceChildren(el('span',line[0],'emoji'),words)
+ box.hidden=false
+ if(motionOK())box.animate([{opacity:0,transform:'translateY(5px) scale(.97)'},{opacity:1,transform:'none'}],{duration:180})
+ jokeTimer=setTimeout(()=>{box.hidden=true},3600)
+ playRoast(line)
+}
+async function previewRoast(){
+ if(!memes)return
+ if(!soundOn)await toggleSound()
+ showRoast((lastJoke+1)%jokes.length,'Preview')
+}
+function reactionFor(s,previous){
+ if(!newFinish(s,previous)||s.pickup==null)return
+ const index=roastIndex(s)
+ const choice=index===lastJoke?(index+2)%jokes.length:index
+ showRoast(choice===3&&index!==3?0:choice,s.players[s.pickup].name)
+}
+if(typeof window!=='undefined'){
+ try{if(localStorage.getItem('thullaMemes')==='false')toggleMemes()}catch{}
+ window.speechSynthesis?.getVoices()
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)silenceRoast()})
+}
+
 function screenLabel(){
  const active=!!document.fullscreenElement||document.body.classList.contains('focus')
  $('screenBtn').textContent=active?'Exit fullscreen':'Fullscreen'
@@ -552,7 +681,10 @@ function collectCards(s,previous){
  scheduleClear(s,previous)
  if(!newFinish(s,previous))return
  const pickup=s.pickup!=null
- if(pickup){note(340,.18,.35);note(230,.19,.48)}
+ if(pickup){
+   if(memes)reactionFor(s,previous)
+   else note(340,.18,.35)
+ }
  if(!motionOK())return
  const destination=pickup?$('players').children[s.pickup]:$('caption')
  const target=destination.getBoundingClientRect()
@@ -728,7 +860,7 @@ function seat(p,i,s){
  positionSeat(seat,p,i,s)
  return seat
 }
-function render(previous){let s=state;$('home').style.display='none';$('game').style.display='block';$('room').textContent='ROOM '+s.code+' · ROUND '+s.round;$('status').textContent=s.log||'';$('players').replaceChildren(...s.players.map((p,i)=>seat(p,i,s)))
+function render(previous){let s=state;if(!previous||previous.round!==s.round||previous.phase!==s.phase)hideRoast();$('home').style.display='none';$('game').style.display='block';$('room').textContent='ROOM '+s.code+' · ROUND '+s.round;$('status').textContent=s.log||'';$('players').replaceChildren(...s.players.map((p,i)=>seat(p,i,s)))
 $('results').replaceChildren(...(s.phase==='ended'?[...s.players].sort((a,b)=>a.points-b.points).map(p=>el('div',p.name+'  +'+p.penalty+' → '+p.points+' pts','player')):[]))
 $('game').className=s.phase+(s.legal.length?' mine':'')
 $('count').textContent='Your hand · '+s.hand.length
@@ -753,7 +885,7 @@ drawHand(s)
 function tick(){
  if(state?.phase==='playing')$('bar').style.width=Math.max(0,Math.min(100,(state.deadline-Date.now())/300))+'%'
  if(state?.phase==='playing')$('timer').textContent=(state.turn===state.me?'YOUR TURN':state.players[state.turn].name+'’s turn')+' · '+Math.min(30,Math.max(0,Math.ceil((state.deadline-Date.now())/1000)))+'s';else $('timer').textContent=state?.phase==='ended'?(state.matchOver?'Match over':'Round over'):'Waiting for players'}
-function leave(){clearTimeout(clearTask);if(typeof window!=='undefined'){document.body.classList.remove('focus');screenLabel()}state=null;$('flight').replaceChildren();$('shuffle').replaceChildren();$('error').textContent='';sessionStorage.removeItem('thulla');$('game').style.display='none';$('home').style.display='block'}
+function leave(){hideRoast();clearTimeout(clearTask);if(typeof window!=='undefined'){document.body.classList.remove('focus');screenLabel()}state=null;$('flight').replaceChildren();$('shuffle').replaceChildren();$('error').textContent='';sessionStorage.removeItem('thulla');$('game').style.display='none';$('home').style.display='block'}
 async function copyCode(link=false){
   setTimeout(()=>{if(/copied$/.test($('error').textContent))$('error').textContent=''},2500)
   const value=link?location.origin+'/?room='+state.code:state.code
