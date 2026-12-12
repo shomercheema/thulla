@@ -1,4 +1,4 @@
-# Thulla Online 0.5
+# Thulla Online 0.6
 
 Run node server.js with Node 22 or newer. Open http://localhost:3000 in separate tabs. No dependencies. Run node --test. On machines without loopback connections, set IN_PROCESS=1 to substitute an in-memory transport for the HTTP test.
 
@@ -9,3 +9,5 @@ The ace of spades opens. Follow suit or cut the trick short. The opening trick a
 Deploy render.yaml as a single free Node web service. The build runs tests. Health endpoint /health. Keep DATA_DIR unset. Rooms and scores are temporary and reset on restart or redeploy. No accounts, purchases or ads. Room links allow anyone holding them to join an open lobby. Keep seat tokens private.
 
 
+
+The initial dealer is random and rotates one seat every round. Each full deck is independently shuffled using Fisher-Yates and crypto.randomInt, then dealt one card at a time starting after the dealer. Sort controls change only your own view.

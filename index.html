@@ -16,7 +16,7 @@ h1{margin:0;font-size:23px;letter-spacing:-1px;font-weight:900}
 h1:before{content:'♠';font:34px Georgia;color:var(--gold);vertical-align:middle;margin-right:9px}
 em{font-style:normal;color:var(--mint)}
 header span,#caption,.eyebrow{font:700 12px system-ui;letter-spacing:2px;text-transform:uppercase;color:var(--gold)}
-button,input{font:600 14px system-ui;color:inherit;background:#13292c;border:1px solid #ffffff29;border-radius:11px;padding:12px 16px;cursor:pointer;transition:.16s}
+button,input{font:600 14px system-ui;color:inherit;background:#13292c;border:1px solid #ffffff29;border-radius:11px;padding:12px 16px;cursor:pointer;transition:background .16s,transform .16s}
 button:hover{background:#254447}
 button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .primary{background:var(--mint);color:#062820;font-weight:800}
@@ -92,14 +92,63 @@ main{padding:6px 0 20px;width:94%}header{padding-bottom:6px}h1{font-size:18px}he
 #hand{padding-right:24px;row-gap:8px}#hand .card,#hand .card:last-child{width:56px;height:78px;margin-right:-24px;padding:5px;font-size:18px}#hand em{font-size:22px;bottom:5px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-#results:not(:empty){margin:22px 0;overflow-wrap:anywhere}details{max-width:700px;margin:auto}summary{text-align:center}.ended .rack{display:none}</style>
+#results:not(:empty){margin:22px 0;overflow-wrap:anywhere}details{max-width:700px;margin:auto}summary{text-align:center}.ended .rack{display:none}/* Cards and table */
+#players .player{position:relative}
+#players .dealer:after{content:'D';position:absolute;right:-5px;top:-8px;font:900 11px/20px system-ui;color:#30210c;border-radius:50%;width:20px;text-align:center;background:var(--gold);box-shadow:0 2px 5px #0008}
+#players .out{opacity:.68}
+#players .player small{font-variant-numeric:tabular-nums}
+#players{row-gap:12px}
+.handhead{flex-wrap:wrap;gap:8px}
+#sort{background:#102629;color:#f9edce;border:1px solid #ffffff38;border-radius:9px;padding:8px 10px;font:600 13px system-ui}
+#hint{margin-left:auto}
+#hand{display:block;padding:4px 0}
+#hand .row{display:flex;justify-content:center;align-items:center;margin:0 auto 12px;padding:0}
+#hand .row .card{flex:none;position:relative;margin:0;width:var(--cw);height:calc(var(--cw)*1.41);padding:6px 0 0 4px;line-height:1;align-items:flex-start;transition:transform .16s,box-shadow .16s;box-shadow:-2px 2px 8px #0003,0 4px 8px #0003}
+#hand .row .card+.card{margin-left:var(--overlap)}
+#hand .row .card:disabled{background:linear-gradient(140deg,#f8f7ef,#d7dfdc)}
+.mine #hand .row .card:enabled{transform:translateY(-6px);box-shadow:0 -3px var(--mint),-2px 3px 10px #0004}
+.mine #hand .row .card:enabled:hover,.mine #hand .row .card:enabled:focus-visible{transform:translateY(-15px);z-index:4;box-shadow:0 0 0 3px var(--mint),0 14px 20px #0008}
+.card span,.card i{width:26px;text-align:center;font:700 22px/1 Georgia,serif}
+.card i{font-size:21px}
+.card .corner{position:absolute;right:4px;bottom:6px;transform:rotate(180deg);white-space:pre;font:700 19px/.95 Georgia}
+#hand .row .card em,#trick .card em{position:absolute;inset:0;display:grid;place-content:center;text-align:center;font:normal 44px/1 Georgia;color:inherit;pointer-events:none}
+#trick .card{padding:6px 0 0 3px;box-shadow:0 6px 12px #001d19aa}
+#trick .card small{background:#12252a;color:white;left:0;width:100%;bottom:0;border-radius:0 0 9px 9px;line-height:22px;padding:0 3px}
+#trick .card:nth-child(odd){transform:rotate(-3deg)}
+#trick .card:nth-child(even){transform:rotate(3deg)}
+#trick .card.leading{outline:2px solid var(--gold)}
+#trick .leading small{background:var(--gold);color:#241e13}
+#trick{position:relative;gap:10px}
+#trick .card:last-child:before{content:'';position:absolute;inset:-6px;pointer-events:none}
+#history{margin:10px auto 0;color:#ccece1;font-size:13px}
+#history:empty{display:none}
+#history summary{margin:0;color:#ccece1}
+#history p{margin:6px 0;overflow-wrap:anywhere}
+#shuffle{position:absolute;inset:0;display:grid;place-content:center;pointer-events:none;z-index:6}
+.back{width:66px;height:94px;border:4px solid ivory;box-shadow:0 0 0 1px #e6bf7e inset,0 5px 12px #0005;border-radius:8px;background:repeating-linear-gradient(45deg,#efcb802d 0 1px,transparent 1px 6px),repeating-linear-gradient(-45deg,#efcb802d 0 1px,transparent 1px 6px),#142847;display:grid;place-items:center;font:34px Georgia;color:#ffdc9d;grid-area:1/1}
+.back:after{content:'♠';border:1px solid #ffdc9d;border-radius:50%;width:42px;line-height:42px;text-align:center;background:#142847}
+#game.dealing #trick:empty:after{visibility:hidden}
+#game.dealing #hand{pointer-events:none}
+@media(max-width:760px){
+ .handhead{margin:14px 0 10px}#hint{order:3;flex-basis:100%;text-align:center;margin-bottom:4px}#sort{padding:7px;font-size:12px}
+ #hand .row .card{padding:4px 0 0 1px}
+ .card span,.card i{width:24px;font-size:18px}.card i{font-size:16px}
+ .card .corner{font-size:14px;right:3px;bottom:3px}
+ #hand .row .card em,#trick .card em{font-size:26px}
+ #trick{gap:6px}#trick .card{padding:3px 0 0;width:50px;height:76px}
+ #trick .card small{font-size:10px;line-height:17px}
+ #players .dealer:after{width:16px;line-height:16px;font-size:10px;right:-2px}
+ #players .player{padding:6px 3px}
+ #hand .row{margin-bottom:10px}
+}
+</style>
 </head>
 <body>
 <main>
 <header>
 <h1>THULLA <em>ONLINE</em>
 </h1>
-<span class="muted">BETA / 05</span>
+<span class="muted">BETA / 06</span>
 </header>
 <section id="home" class="panel">
 <div aria-hidden="true" class="fan"><b>K♣</b><b>A♥</b><b>A♠</b></div><h2>Last one holding cards loses.</h2>
@@ -127,17 +176,17 @@ main{padding:6px 0 20px;width:94%}header{padding-bottom:6px}h1{font-size:18px}he
 <div id="controls" class="actions">
 </div>
 </div>
-<div class="table">
+<div class="table"><div id="shuffle" aria-hidden="true"></div>
 <div id="players" class="players">
 </div>
 <p id="caption" class="muted">
 </p>
 <div id="trick" class="cards">
 </div>
-<p id="status" aria-live="polite"></p><p id="timer">
+<details id="history"></details><p id="status" aria-live="polite"></p><p id="timer">
 </p><div id="progress"><div id="bar"></div></div>
 </div>
-<div class="players" id="results"></div><div class="rack"><div class="handhead"><strong id="count">Your hand</strong><span id="hint"></span></div>
+<div class="players" id="results"></div><div class="rack"><div class="handhead"><strong id="count">Your hand</strong><span id="hint"></span><select id="sort" aria-label="Sort hand" onchange="drawHand(state)"><option value="suit">Suit · Low first</option><option value="high">Suit · High first</option><option value="rank">Rank · High first</option><option value="dealt">As dealt</option></select></div>
 <div id="hand" class="cards">
 </div>
 </div>
@@ -146,7 +195,7 @@ main{padding:6px 0 20px;width:94%}header{padding-bottom:6px}h1{font-size:18px}he
 </p>
 <details>
 <summary>How to play &amp; scoring</summary>
-<p>Deal the whole deck. The ace of spades opens. Match the suit led whenever possible. If you have none, play any other suit to end the trick immediately.</p>
+<p>The gold D marks the dealer. A fresh shuffled deck is dealt clockwise, starting after the dealer. The dealer rotates each round. Gold highlights the highest card in the led suit. The ace of spades opens. Match the suit led whenever possible. If you have none, play any other suit to end the trick immediately.</p>
 <p>The highest card in the original suit leads next. On the opening trick, all played cards go to the pile. After that, an off-suit play makes the player with the highest card in the original suit pick up the trick. If everyone follows suit, the trick goes to the pile.</p>
 <p>Empty your hand to escape. If your last card wins a trick that goes to the pile, draw one card from the pile and lead with it. The last player with cards is the bhabhi.</p>
 <p>First out gets 0 points, second out gets 1, the bhabhi gets 3 and everyone else gets 2. When any score reaches 6 or more, the lowest total wins. Tied leaders share the win.</p>
@@ -179,12 +228,119 @@ async function request(action,extra){
     if(s.left){leave();return}
     if(action!=='state'||$('error').textContent.startsWith('Connection'))$('error').textContent=''
     if(JSON.stringify(state)===JSON.stringify(s))return
+    const previous=state
     state=s
     sessionStorage.setItem('thulla',JSON.stringify({id:s.id,code:s.code}))
-    render()
+    render(previous)
   }catch(e){$('error').textContent=e instanceof TypeError||e.name==='TimeoutError'?'Connection interrupted. Retrying…':e.message}
 }
 function enter(action){api(action,{name:$('name').value,code:$('code').value.trim()})}
+const suitOrder='♠♥♣♦'
+function ordered(hand,mode){
+ const delta=(a,b)=>suitOrder.indexOf(a.s)-suitOrder.indexOf(b.s)
+ const cards=hand.slice()
+ if(mode==='dealt')return cards
+ if(mode==='rank')return cards.sort((a,b)=>b.r-a.r||delta(a,b))
+ return cards.sort((a,b)=>delta(a,b)||(mode==='high'?b.r-a.r:a.r-b.r))
+}
+function layout(count,width){
+ const mobile=width<710
+ const cw=Math.min(width,mobile?62:94)
+ const minStep=mobile?29:38
+ const cap=Math.max(1,1+Math.floor((width-cw)/minStep))
+ const rows=Math.max(1,Math.ceil(count/cap))
+ const lengths=Array.from({length:rows},(_,i)=>Math.floor(count/rows)+Number(i<count%rows))
+ const step=Math.min(cw+6,Math.floor((width-cw)/Math.max(1,lengths[0]-1)))
+ return {lengths,cw,step}
+}
+function drawHand(s){
+ const holder=$('hand')
+ const cards=ordered(s.hand,$('sort').value).map(c=>{
+   const b=card(c,()=>api('play',{card:c}))
+   b.disabled=!s.legal.some(x=>x.s===c.s&&x.r===c.r)
+   return b
+ })
+ if(!holder.clientWidth||!cards.length){holder.replaceChildren(...cards);return}
+ const {lengths,cw,step}=layout(cards.length,holder.clientWidth)
+ holder.style.setProperty('--cw',cw+'px')
+ holder.style.setProperty('--overlap',(step-cw)+'px')
+ let offset=0
+ holder.replaceChildren(...lengths.map(length=>{
+   const row=el('div','','row')
+   row.append(...cards.slice(offset,offset+length))
+   offset+=length
+   return row
+ }))
+}
+function motionOK(){
+ return typeof window!=='undefined'&&!!$('game').animate&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+function travel(node,from,to,delay,duration,reverse=false){
+ const a=from.getBoundingClientRect(),b=to.getBoundingClientRect()
+ const x=a.left+a.width/2-b.left-b.width/2,y=a.top+a.height/2-b.top-b.height/2
+ const frames=[{translate:x+'px '+y+'px',scale:'.48',rotate:'-16deg',opacity:0},{opacity:1,offset:.22},{translate:'0px 0px',scale:'1',rotate:'0deg',opacity:1}]
+ return node.animate(frames,{delay,duration,easing:'ease-out',direction:reverse?'reverse':'normal',fill:reverse?'forwards':'backwards'})
+}
+function deal(s){
+ if(!motionOK())return
+ const deck=$('shuffle'),seats=$('players').children
+ $('game').classList.add('dealing')
+ deck.replaceChildren()
+ for(let i=0;i<6;i++){
+   const back=el('div','','back')
+   deck.append(back)
+   const side=i%2?1:-1
+   back.animate([{transform:'rotate(0deg)'},{transform:'translateX('+side*46+'px) rotate('+side*14+'deg)'},{transform:'rotate(0deg)'}],{duration:280,iterations:2,delay:i*14})
+ }
+ let mine=0
+ const hand=$('hand').querySelectorAll('.card')
+ for(let i=0;i<52;i++){
+   const seat=(s.dealer+1+i)%seats.length
+   if(seat===s.me){
+     const b=hand[mine++]
+     if(b)travel(b,deck,b,630+i*18,260)
+   }else{
+     const back=el('div','','back')
+     back.style.opacity=0
+     deck.append(back)
+     travel(back,seats[seat],deck,630+i*18,220,true)
+   }
+ }
+ setTimeout(()=>{deck.replaceChildren();$('game').classList.remove('dealing')},1800)
+}
+function tableCards(s,previous){
+ const trick=s.trick.length?s.trick:s.last
+ const old=previous?.trick||[]
+ const winner=trick.reduce((best,t)=>!best||t.c.s===best.c.s&&t.c.r>best.c.r?t:best,null)
+ const cards=trick.map(t=>{
+   const b=card(t.c,null,s.players[t.i].name)
+   if(t===winner)b.className+=' leading'
+   return b
+ })
+ $('trick').replaceChildren(...cards)
+ if(motionOK()&&previous?.phase==='playing'&&(JSON.stringify(previous.last)!==JSON.stringify(s.last)||s.trick.length>old.length)){
+   trick.forEach((t,i)=>{
+     if(!old.some(x=>x.i===t.i&&x.c.r===t.c.r&&x.c.s===t.c.s)){
+       travel(cards[i],t.i===s.me?$('hand'):$('players').children[t.i],cards[i],0,280)
+     }
+   })
+ }
+ const history=$('history')
+ if(s.last.length){
+   const text=s.last.map(t=>s.players[t.i].name+' '+({11:'J',12:'Q',13:'K',14:'A'}[t.c.r]||t.c.r)+t.c.s).join('  ·  ')
+   if(history.lastElementChild?.textContent!==text){
+     history.replaceChildren(el('summary','Last trick'),el('p',text))
+   }
+ }else history.replaceChildren()
+}
+if(typeof window!=='undefined'){
+ let frame
+ window.addEventListener('resize',()=>{
+   cancelAnimationFrame(frame)
+   frame=requestAnimationFrame(()=>{if(state?.phase==='playing')drawHand(state)})
+ })
+}
+
 function card(c,fn,label){
  const rank=({11:'J',12:'Q',13:'K',14:'A'}[c.r]||c.r)
  const b=el(fn?'button':'div','','card '+('♥♦'.includes(c.s)?'red':''))
@@ -193,11 +349,18 @@ function card(c,fn,label){
  b.append(el('span',rank),el('i',c.s),pip)
  b.ariaLabel=rank+' '+c.s
  if(label)b.append(el('small',label))
- if(fn)b.onclick=fn
+ if(fn){
+   const corner=el('div',rank+'\n'+c.s,'corner')
+   corner.ariaHidden='true'
+   b.append(corner)
+   b.onclick=fn
+ }
  return b
 }
 function seat(p,i,s){
  const seat=el('div','','player '+(s.phase==='playing'&&s.turn===i?'active':''))
+ if(s.dealer===i)seat.className+=' dealer'
+ if(s.phase==='playing'&&!p.count)seat.className+=' out'
  const info=el('div','')
  const title=p.name+(i===s.me?' · You':'')
  info.append(el('b',title),el('small',s.phase==='lobby'?(p.bot?'Bot':'Ready'):p.count+' cards · '+p.points+' pts'))
@@ -205,7 +368,7 @@ function seat(p,i,s){
  seat.append(el('span',p.bot?'♟':Array.from(p.name)[0].toUpperCase(),'avatar'),info)
  return seat
 }
-function render(){let s=state;$('home').style.display='none';$('game').style.display='block';$('room').textContent='ROOM '+s.code+' · ROUND '+s.round;$('status').textContent=s.log||'';$('players').replaceChildren(...s.players.map((p,i)=>seat(p,i,s)))
+function render(previous){let s=state;$('home').style.display='none';$('game').style.display='block';$('room').textContent='ROOM '+s.code+' · ROUND '+s.round;$('status').textContent=s.log||'';$('players').replaceChildren(...s.players.map((p,i)=>seat(p,i,s)))
 $('results').replaceChildren(...(s.phase==='ended'?[...s.players].sort((a,b)=>a.points-b.points).map(p=>el('div',p.name+'  +'+p.penalty+' → '+p.points+' pts','player')):[]))
 $('game').className=s.phase+(s.legal.length?' mine':'')
 $('count').textContent='Your hand · '+s.hand.length
@@ -221,11 +384,15 @@ if(s.phase==='lobby'){
   })
 }
 $('caption').textContent=(s.trick.length?'Current trick':s.last.length?'Previous trick':'')+(s.pileCount?' · Pile '+s.pileCount:'')
-$('trick').replaceChildren(...(s.trick?.length?s.trick:s.last||[]).map(t=>card(t.c,null,s.players[t.i].name)));$('hand').replaceChildren(...s.hand.slice().sort((a,b)=>a.s.localeCompare(b.s)||a.r-b.r).map(c=>{let b=card(c,()=>api('play',{card:c}));b.disabled=!s.legal.some(x=>x.s===c.s&&x.r===c.r);return b}));tick()}
+drawHand(s)
+ tableCards(s,previous)
+ if(s.phase==='playing'&&!s.trick.length&&!s.last.length&&previous?.phase!=='playing'&&(!previous||previous.phase))deal(s)
+ tick()
+}
 function tick(){
  if(state?.phase==='playing')$('bar').style.width=Math.max(0,Math.min(100,(state.deadline-Date.now())/300))+'%'
- if(state?.phase==='playing')$('timer').textContent=(state.turn===state.me?'YOUR TURN':state.players[state.turn].name+'’s turn')+' · '+Math.max(0,Math.ceil((state.deadline-Date.now())/1000))+'s';else $('timer').textContent=state?.phase==='ended'?(state.matchOver?'Match over':'Round over'):'Waiting for players'}
-function leave(){state=null;$('error').textContent='';sessionStorage.removeItem('thulla');$('game').style.display='none';$('home').style.display='block'}
+ if(state?.phase==='playing')$('timer').textContent=(state.turn===state.me?'YOUR TURN':state.players[state.turn].name+'’s turn')+' · '+Math.min(30,Math.max(0,Math.ceil((state.deadline-Date.now())/1000)))+'s';else $('timer').textContent=state?.phase==='ended'?(state.matchOver?'Match over':'Round over'):'Waiting for players'}
+function leave(){state=null;$('shuffle').replaceChildren();$('error').textContent='';sessionStorage.removeItem('thulla');$('game').style.display='none';$('home').style.display='block'}
 async function copyCode(link=false){
   setTimeout(()=>{if(/copied$/.test($('error').textContent))$('error').textContent=''},2500)
   const value=link?location.origin+'/?room='+state.code:state.code

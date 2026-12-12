@@ -1,5 +1,6 @@
 const http=require('node:http'), fs=require('node:fs'), path=require('node:path'), crypto=require('node:crypto');
 const store=process.env.DATA_DIR; const file=store&&path.join(store,'rooms.json'); const rooms=new Map(); if(file){fs.mkdirSync(store,{recursive:true});if(fs.existsSync(file))for(const g of JSON.parse(fs.readFileSync(file,'utf8')))rooms.set(g.code,g)} function save(){if(file){fs.writeFileSync(file+'.tmp',JSON.stringify([...rooms.values()]));fs.renameSync(file+'.tmp',file)}} const limits=new Map(); const suits=['♠','♥','♣','♦']; const token=()=>crypto.randomBytes(16).toString('hex');
+// Fisher-Yates with unbiased OS-backed random indices.
 function deck(){let d=suits.flatMap(s=>Array.from({length:13},(_,i)=>({s,r:i+2})));for(let i=d.length-1;i>0;i--){let j=crypto.randomInt(i+1);[d[i],d[j]]=[d[j],d[i]]}return d}
 function start(g){
  if(g.matchOver){
@@ -10,7 +11,14 @@ function start(g){
  g.pile=[]
  g.opening=true
  for(const p of g.players)p.penalty=0
- delete g.loser;g.phase='playing';g.round=(g.round||0)+1;g.last=[];g.trick=[];g.finished=[];g.log='Ace of spades opens';let d=deck();g.players.forEach(p=>p.hand=[]);d.forEach((c,i)=>g.players[i%g.players.length].hand.push(c));g.turn=g.players.findIndex(p=>p.hand.some(c=>c.s==='♠'&&c.r===14));g.first=true;g.deadline=Date.now()+30000;}
+ delete g.loser;g.phase='playing';g.round=(g.round||0)+1;g.last=[];g.trick=[];g.finished=[];g.log='Ace of spades opens';
+ const size=g.players.length
+ g.dealer=g.dealer==null?crypto.randomInt(size):(g.dealer+1)%size
+ g.dealUntil=Date.now()+2000
+ const d=deck()
+ g.players.forEach(p=>p.hand=[])
+ d.forEach((card,index)=>g.players[(g.dealer+1+index)%size].hand.push(card))
+ g.turn=g.players.findIndex(p=>p.hand.some(c=>c.s==='♠'&&c.r===14));g.first=true;g.deadline=g.dealUntil+30000;}
 function legal(g,p){if(g.first)return p.hand.filter(c=>c.s==='♠'&&c.r===14);let s=g.trick[0]?.c.s;return s&&p.hand.some(c=>c.s===s)?p.hand.filter(c=>c.s===s):p.hand}
 function next(g,i){for(let k=1;k<=g.players.length;k++){let n=(i+k)%g.players.length;if(g.players[n].hand.length)return n}return i}
 function play(g,i,c){if(g.phase!=='playing'||g.turn!==i)throw Error('Not your turn');let p=g.players[i];let a=legal(g,p).find(x=>x.s===c.s&&x.r===c.r);if(!a)throw Error('Illegal card');let lead=g.trick[0]?.c.s;p.hand.splice(p.hand.indexOf(a),1);g.trick.push({i,c:a});g.first=false;
@@ -58,7 +66,7 @@ function finishRound(g,loser){
  }
 }
 function auto(g){let p=g.players[g.turn];let cards=legal(g,p).slice().sort((a,b)=>a.r-b.r);let c=g.trick.length?cards[0]:cards.at(-1);if(g.trick.length&&c.s!==g.trick[0].c.s)c=cards.at(-1);if(c)play(g,g.turn,c)}
-function view(g,id){let i=g.players.findIndex(p=>p.id===id);if(i<0)throw Error('Unknown player');return {matchOver:!!g.matchOver,pileCount:g.pile?.length||0,code:g.code,round:g.round||0,phase:g.phase,public:g.public,me:i,players:g.players.map(p=>({points:p.points||0,penalty:p.penalty||0,name:p.name,count:p.hand?.length||0,bot:p.bot,games:p.games||0,losses:p.losses||0})),hand:g.players[i].hand||[],legal:g.phase==='playing'&&g.turn===i?legal(g,g.players[i]):[],turn:g.turn,trick:g.trick,last:g.last,log:g.log,deadline:g.deadline,loser:g.loser,host:i===host(g)}}
+function view(g,id){let i=g.players.findIndex(p=>p.id===id);if(i<0)throw Error('Unknown player');return {dealer:g.dealer,matchOver:!!g.matchOver,pileCount:g.pile?.length||0,code:g.code,round:g.round||0,phase:g.phase,public:g.public,me:i,players:g.players.map(p=>({points:p.points||0,penalty:p.penalty||0,name:p.name,count:p.hand?.length||0,bot:p.bot,games:p.games||0,losses:p.losses||0})),hand:g.players[i].hand||[],legal:g.phase==='playing'&&g.turn===i?legal(g,g.players[i]):[],turn:g.turn,trick:g.trick,last:g.last,log:g.log,deadline:g.deadline,loser:g.loser,host:i===host(g)}}
 function add(g,name,bot=false){if(g.players.length>=6||g.phase!=='lobby')throw Error('Room unavailable');let p={id:token(),name:String(name||'Guest').trim().slice(0,24)||'Guest',bot,hand:[]};let base=p.name,n=2;while(g.players.some(x=>x.name===p.name))p.name=base.slice(0,20)+' '+n++;p.seen=Date.now();g.players.push(p);return p.id}
 function create(pub){let code;do{code=crypto.randomBytes(3).toString('hex').toUpperCase()}while(rooms.has(code));if(rooms.size>=1000)throw Error('Server full');let g={created:Date.now(),updated:Date.now(),code,public:pub,phase:'lobby',players:[],trick:[],last:[],log:'Waiting for players'};rooms.set(code,g);return g}
 
@@ -160,7 +168,7 @@ function sweep(now){
   save()
 }
 setInterval(()=>{
-  for(const g of rooms.values())if(g.phase==='playing'&&(g.players[g.turn].bot||Date.now()>g.deadline)){
+  for(const g of rooms.values())if(g.phase==='playing'&&Date.now()>=g.dealUntil&&(g.players[g.turn].bot||Date.now()>g.deadline)){
     auto(g);g.updated=Date.now();save()
   }
 },1000).unref()

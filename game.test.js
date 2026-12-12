@@ -134,3 +134,44 @@ test('six seats preserve all cards and score middle finishers',()=>{
  }
  assert.deepEqual(g.players.map(p=>p.points).sort(),[0,1,2,2,2,3])
 })
+test('dealer rotates and spare cards move evenly around the table',()=>{
+ for(const size of [3,4,5,6]){
+   const g=create(false)
+   for(let i=0;i<size;i++)add(g,'Player '+i)
+   const totals=Array(size).fill(0)
+   for(let round=0;round<size;round++){
+     const previous=g.dealer
+     start(g)
+     assert.ok(g.dealer>=0&&g.dealer<size)
+     if(round)assert.equal(g.dealer,(previous+1)%size)
+     assert.equal(view(g,g.players[0].id).dealer,g.dealer)
+     const cards=g.players.flatMap(p=>p.hand)
+     assert.equal(new Set(cards.map(c=>c.s+c.r)).size,52)
+     assert.deepEqual(legal(g,g.players[g.turn]),[{s:'♠',r:14}])
+     for(let j=0;j<size;j++){
+       const i=(g.dealer+1+j)%size
+       assert.equal(g.players[i].hand.length,Math.floor(52/size)+Number(j<52%size))
+       totals[i]+=g.players[i].hand.length
+     }
+   }
+   assert.deepEqual(totals,Array(size).fill(52))
+ }
+})
+test('responsive rows fit the table and keep visible tap targets',()=>{
+ const src=require('node:fs').readFileSync('index.html','utf8')
+ const {layout,ordered}=new Function(src.slice(src.indexOf('const suitOrder'),src.indexOf('function drawHand'))+';return {layout,ordered}')()
+ for(const w of [300,320,366,390,640,710,1024,1160]){
+   for(let n=1;n<=52;n++){
+     const {lengths,cw,step}=layout(n,w)
+     assert.equal(lengths.reduce((a,b)=>a+b),n)
+     assert.ok(Math.max(...lengths)-Math.min(...lengths)<=1)
+     assert.ok(cw+(lengths[0]-1)*step<=w)
+     assert.ok(step>=29)
+   }
+ }
+ const hand=[{s:'♥',r:9},{s:'♠',r:5},{s:'♠',r:14}]
+ assert.deepEqual(ordered(hand,'suit').map(c=>c.r),[5,14,9])
+ assert.deepEqual(ordered(hand,'high').map(c=>c.r),[14,5,9])
+ assert.deepEqual(ordered(hand,'rank').map(c=>c.r),[14,9,5])
+ assert.deepEqual(ordered(hand,'dealt').map(c=>c.r),[9,5,14])
+})
