@@ -72,7 +72,7 @@ test('client practice, reload and leave with simulated DOM',async()=>{
  function element(){return {style:{},value:'',textContent:'',children:[],replaceChildren(...items){this.children=items},append(item){this.children.push(item)}}}
  const page={
    document:{createElement:element,getElementById(id){if(!slots.has(id))slots.set(id,element());return slots.get(id)}},
-   URLSearchParams,AbortSignal,location:{search:''},setInterval(){},
+   URLSearchParams,AbortSignal,setTimeout,clearTimeout,location:{search:''},setInterval(){},
    sessionStorage:{setItem(k,v){this[k]=v},getItem(k){return this[k]},removeItem(k){delete this[k]}},
    fetch:async (url,opts)=>({json:()=>action(JSON.parse(opts.body))})
  }
@@ -194,5 +194,36 @@ test('all table sizes put the viewer below unique opponent positions',()=>{
  for(let n=1;n<=52;n++){
    const a=fanAngles(0,n,40),b=fanAngles(n-1,n,40)
    assert.ok(a.angle+b.angle===0&&a.rise===b.rise&&b.angle<=6)
+ }
+})
+test('completed tricks clear without another move and cannot erase a new lead',()=>{
+ const src=require('node:fs').readFileSync('index.html','utf8')
+ const script=src.slice(src.indexOf('function newFinish'),src.indexOf('function faceArt'))
+ let called,delay
+ const nodes={trick:{replaceChildren(){this.empty=true}},caption:{}}
+ const s={code:'TABLE',phase:'playing',round:1,trick:[],last:[{i:1}],pileCount:4}
+ const prev={...s,last:[],trick:[{i:0}]}
+ const ui=new Function('state','$','setTimeout','clearTimeout',script+';return {scheduleClear,visibleTrick}')(s,k=>nodes[k],(fn,ms)=>{called=fn;delay=ms},()=>{})
+ assert.deepEqual(ui.visibleTrick(s,prev),s.last)
+ ui.scheduleClear(s,prev)
+ assert.ok(delay>0&&delay<700)
+ called()
+ assert.ok(nodes.trick.empty)
+ assert.equal(nodes.caption.textContent,'Pile 4')
+ assert.deepEqual(ui.visibleTrick(s,s),[])
+ assert.deepEqual(ui.visibleTrick(s,undefined),[])
+ nodes.trick.empty=false
+ s.trick=[{i:2}]
+ called()
+ assert.equal(nodes.trick.empty,false)
+ assert.deepEqual(ui.visibleTrick(s,prev),s.trick)
+})
+test('every numeric card displays the correct number of suit marks',()=>{
+ const src=require('node:fs').readFileSync('index.html','utf8')
+ const make=new Function('el',src.slice(src.indexOf('function faceArt'),src.indexOf('function collectCards'))+';return faceArt')((tag,text)=>({text,style:{},children:[],append(x){this.children.push(x)}}))
+ for(const s of ['♠','♥','♣','♦'])for(let r=2;r<=10;r++){
+   const face=make({s,r})
+   assert.equal(face.children.length,r)
+   assert.ok(face.children.every(x=>x.text===s))
  }
 })
