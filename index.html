@@ -371,13 +371,60 @@ input{background:#111d28}
 @media(max-width:760px){#reaction{padding:6px 9px;margin:0}#reaction strong{font-size:12px}#reaction small{font-size:11px}#reaction .emoji{font-size:21px}}
 
 #reaction{width:fit-content}#previewSlot:empty{display:none}
+/* Keep the main suit visible inside the exposed edge of every card. */
+#hand .row .card i,#hand .row .card span{width:32px;font:700 26px/.98 Georgia;letter-spacing:-1px}
+#hand .row .card i{font:normal 34px/.94 Georgia;letter-spacing:0}
+#hand .row .card .art{left:28%;right:2%;bottom:14%}
+#hand .row .card .art b{font-size:19px}
+#hand .row .card .art .crest{inset:24% 15%}
+#hand .row .card .art .ace{inset:29% 12%}
+#hand .row .card .corner{font-size:17px}
+.center #trick .card{width:clamp(66px,7vw,88px);height:118px}
+.center #trick .card i,.center #trick .card span{width:28px;font-size:23px}
+.center #trick .card i{font:normal 30px/.95 Georgia}
+.center #trick .card .art{left:31%;right:2%;bottom:16%}
+.center #trick .card .art b{font-size:16px}
+#clips{max-width:540px;padding:0 12px;margin:auto;color:#d2dce4;font-size:14px}
+#clips button{margin:4px 3px;padding:9px 12px}
+#clips input{padding:10px}
+#clips li{display:flex;justify-content:space-between;align-items:center;gap:6px}
+#clips ol{padding:0}
+#clips li span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#clipMsg{color:var(--gold)}
+@media(max-width:920px){
+ .center #trick .card{width:60px;height:94px}
+ .center #trick .card i{font-size:25px}
+ .center #trick .card .art b{font-size:13px}
+}
+@media(max-width:760px){
+ #hand .row .card i,#hand .row .card span{width:29px;font-size:22px}
+ #hand .row .card i{font-size:30px}
+ #hand .row .card .art{left:35%;bottom:16%}
+ #hand .row .card .art b{font-size:14px}
+ #hand .row .card .corner{font-size:13px}
+ .center #trick .card,.center #trick:has(.card:nth-child(5)) .card{width:clamp(42px,13vw,57px);height:72px}
+ .center #trick:has(.card:nth-child(5)){max-width:100%}
+ .center #trick .card i,.center #trick .card span{font-size:18px;width:23px}
+ .center #trick .card i{font-size:24px}
+ .center #trick .card .art{left:40%;bottom:20%}
+ .center #trick .card .art b{font-size:10px}
+ .center #trick .card .art .crest,.center #trick .card .art .ace{inset:21% 5%}
+ .center #trick:has(.card:nth-child(4)){gap:3px}
+ .center #trick:has(.card:nth-child(4)) .card{height:60px;width:min(14vw,50px)}
+}
+@media(max-width:360px){
+ .center #trick:has(.card:nth-child(3)) .card{width:13vw}
+}
+@media(max-height:540px) and (orientation:landscape){
+ .center #trick .card,.center #trick:has(.card:nth-child(4)) .card{width:42px;height:66px}
+}
 </style>
 </head>
 <body>
 <main>
 <header>
 <h1>THULLA <em>ONLINE</em>
-<span class="version">BETA / 09</span></h1>
+<span class="version">BETA / 10</span></h1>
 <nav><button id="audioBtn" aria-pressed="false" onclick="toggleSound()">Sound off</button><button id="screenBtn" aria-pressed="false" onclick="toggleScreen()">Fullscreen</button></nav>
 </header>
 <section id="home" class="panel">
@@ -422,6 +469,12 @@ input{background:#111d28}
 </div>
 </section>
 <div id="banter"><button id="memeBtn" aria-pressed="true" onclick="toggleMemes()">Memes on</button><button id="previewBtn" onclick="previewRoast()">▶ Preview roast</button><small>Hindi jokes · Punjabi voice with sound on · Mild swearing</small></div><div id="previewSlot"></div>
+<details id="clips"><summary>Punjabi meme sounds</summary>
+<p>Record your own Punjabi dub or add audio you have permission to use. Turn on Sound and Memes to hear a different clip on each thulla. Saved only in this browser.</p>
+<button id="recordBtn" onclick="recordDub()">Record a dub</button>
+<label for="audioFiles">Add clips · up to 8 seconds each</label>
+<input type="file" id="audioFiles" accept="audio/*" multiple onchange="addSounds(Array.from(this.files))">
+<p id="clipMsg" role="status">Using browser voice until you add a clip.</p><ol id="clipList"></ol></details>
 <p id="error" role="alert">
 </p>
 <details>
@@ -530,17 +583,117 @@ function roastIndex(s){
 function voiceLine(line,voices){
  const options=[['pa',3],['hi',4],['en-IN',2],['en',2]]
  for(const [lang,index] of options){
-   const voice=voices.find(v=>v.lang.replace('_','-').toLowerCase().split('-').slice(0,lang.split('-').length).join('-')===lang.toLowerCase())
+   const voice=voices.slice().sort((a,b)=>Number(/natural|neural/i.test(b.name))-Number(/natural|neural/i.test(a.name))).find(v=>v.lang.replace('_','-').toLowerCase().split('-').slice(0,lang.split('-').length).join('-')===lang.toLowerCase())
    if(voice)return {text:line[index],voice,lang:voice.lang}
  }
  return {text:line[2],lang:'en-IN'}
 }
+let recordings=[],clipCursor=0,clipSource=null,recorder=null,recordClock
+function stopClip(){
+ if(clipSource){clipSource.stop();clipSource=null}
+}
+function nextRecording(){
+ if(!recordings.length)return null
+ const item=recordings[clipCursor%recordings.length]
+ clipCursor=(clipCursor+1)%recordings.length
+ return item
+}
+function useRecording(item){
+ stopClip()
+ const node=soundContext.createBufferSource()
+ node.buffer=item.buffer
+ node.connect(soundContext.destination)
+ node.onended=()=>{if(clipSource===node)clipSource=null}
+ clipSource=node
+ node.start()
+}
+function renderClips(){
+ $('clipList').replaceChildren(...recordings.map((item,i)=>{
+   const li=el('li','')
+   const hear=el('button','Play'),remove=el('button','Remove')
+   hear.onclick=async()=>{if(!soundOn)await toggleSound();if(soundOn){silenceRoast();useRecording(item)}}
+   remove.onclick=()=>{stopClip();recordings.splice(i,1);clipCursor=0;renderClips();saveClips()}
+   li.append(el('span',(i+1)+' · '+item.name),hear,remove)
+   return li
+ }))
+ $('clipMsg').textContent=recordings.length?recordings.length+' clips ready. They play in order instead of the computer voice.':'Using browser voice until you add a clip.'
+}
+function clipDB(){
+ return new Promise((resolve,reject)=>{
+   const request=indexedDB.open('thulla-local-sounds',1)
+   request.onupgradeneeded=()=>request.result.createObjectStore('bank')
+   request.onsuccess=()=>resolve(request.result)
+   request.onerror=()=>reject(request.error)
+ })
+}
+async function saveClips(){
+ try{
+   const db=await clipDB()
+   const tx=db.transaction('bank','readwrite')
+   tx.objectStore('bank').put(recordings.map(({name,blob})=>({name,blob})),'sounds')
+   tx.onabort=()=>{$('clipMsg').textContent='Changes are only available in this tab.'}
+   db.close()
+ }catch{$('clipMsg').textContent='Changes are only available in this tab.'}
+}
+async function decodeClip(blob,name){
+ if(blob.size>3000000||recordings.length>=8)throw Error()
+ const ctx=new OfflineAudioContext(1,1,44100)
+ const buffer=await ctx.decodeAudioData(await blob.arrayBuffer())
+ if(buffer.duration>8.5||buffer.duration<.15)throw Error()
+ recordings.push({blob,name,buffer})
+}
+async function loadClips(){
+ try{
+   const db=await clipDB()
+   const q=db.transaction('bank').objectStore('bank').get('sounds')
+   q.onsuccess=async()=>{for(const item of q.result||[]){try{await decodeClip(item.blob,item.name)}catch{}}renderClips()}
+   db.close()
+ }catch{renderClips()}
+}
+async function addSounds(files){
+ let failed=false
+ for(const file of files)try{await decodeClip(file,file.name||'Punjabi dub')}catch{failed=true}
+ renderClips()
+ if(failed)$('clipMsg').textContent='Some clips were skipped. Use up to 8 short audio files, each under 8 seconds and 3 MB.'
+ await saveClips()
+ $('audioFiles').value=''
+}
+async function recordDub(){
+ if(recorder?.state==='recording'){recorder.stop();return}
+ let stream
+ try{
+   if(recordings.length>=8){$('clipMsg').textContent='Remove a clip before recording more.';return}
+   silenceRoast()
+   $('recordBtn').disabled=true
+   stream=await navigator.mediaDevices.getUserMedia({audio:true})
+   recorder=new MediaRecorder(stream)
+   const chunks=[]
+   recorder.ondataavailable=e=>chunks.push(e.data)
+   recorder.onstop=()=>{
+     clearTimeout(recordClock)
+     stream.getTracks().forEach(t=>t.stop())
+     $('recordBtn').textContent='Record a dub'
+     addSounds([new Blob(chunks,{type:recorder.mimeType})])
+   }
+   recorder.start()
+   $('recordBtn').textContent='Stop recording'
+   $('clipMsg').textContent='Recording… stops after 7 seconds.'
+   recordClock=setTimeout(()=>{if(recorder.state==='recording')recorder.stop()},7000)
+ }catch{stream?.getTracks().forEach(t=>t.stop());$('clipMsg').textContent='Microphone unavailable. You can add a saved audio clip instead.'}
+ finally{$('recordBtn').disabled=false}
+}
+if(typeof window!=='undefined'&&window.indexedDB)loadClips()
+
 function silenceRoast(){
+ stopClip()
  if(spoken&&typeof window!=='undefined')window.speechSynthesis?.cancel()
  spoken=null
 }
 function playRoast(line){
- if(!soundOn||!memes||document.hidden)return
+ if(!soundOn||!memes||document.hidden||recorder?.state==='recording')return
+ silenceRoast()
+ const item=nextRecording()
+ if(item){useRecording(item);return}
  // Alternating low and high drum strokes.
  for(const [hz,offset] of [[125,0],[355,.09],[365,.17],[96,.28]])note(hz,.125,offset,.09)
  try{
@@ -550,7 +703,7 @@ function playRoast(line){
    const chosen=voiceLine(line,synth.getVoices())
    const u=new window.SpeechSynthesisUtterance(chosen.text)
    if(chosen.voice)u.voice=chosen.voice
-   u.lang=chosen.lang;u.pitch=1.08;u.rate=1.02;u.volume=.78
+   u.lang=chosen.lang;u.pitch=1;u.rate=.96;u.volume=.78
    spoken=u
    u.onend=u.onerror=()=>{if(spoken===u)spoken=null}
    synth.speak(u)
@@ -661,7 +814,7 @@ function faceArt(c){
      if(c.r===3)spots.push([50,50])
    }else{
      const ys=c.r<=5?[33,67]:c.r<=8?[26,50,74]:[21,40,60,79]
-     for(const y of ys)for(const x of [39,61])spots.push([x,y])
+     for(const y of ys)for(const x of [31,69])spots.push([x,y])
      if(c.r===5||c.r===9)spots.push([50,50])
      if(c.r===7||c.r===8)spots.push([50,38])
      if(c.r===8)spots.push([50,62])
@@ -731,8 +884,8 @@ function ordered(hand,mode){
 }
 function layout(count,width){
  const mobile=width<710
- const cw=Math.min(width,mobile?62:94)
- const minStep=mobile?31:39
+ const cw=Math.min(width,mobile?72:104)
+ const minStep=mobile?36:44
  const cap=Math.max(1,1+Math.floor((width-cw)/minStep))
  const rows=Math.max(1,Math.ceil(count/cap))
  const lengths=Array.from({length:rows},(_,i)=>Math.floor(count/rows)+Number(i<count%rows))

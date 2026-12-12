@@ -1,4 +1,4 @@
-# Thulla Online 0.9
+# Thulla Online 0.10
 
 Run node server.js with Node 22 or newer. Open http://localhost:3000 in separate tabs. No dependencies. Run node --test. On machines without loopback connections, set IN_PROCESS=1 to substitute an in-memory transport for the HTTP test.
 
@@ -17,3 +17,5 @@ Your seat is always at the bottom. Use Sound to enable optional game cues and Fu
 Completed tricks clear automatically. Last trick remains available from the history control.
 
 Memes show Hindi captions on actual thulla pickups. Enable Sound for a drum cue and original Punjabi lines using browser speech synthesis. Pronunciation depends on available device voices. The meme switch is local to each browser. Preview roast enables sound.
+
+Punjabi meme sounds supports recording and importing up to eight short voice clips. They rotate locally in this browser and replace synthetic speech. No audio upload to the game server.

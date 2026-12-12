@@ -250,3 +250,12 @@ test('roasts fire only for fresh pickups and choose suitable voice scripts',()=>
    assert.equal(voiceLine(line,[]).text,line[2])
  }
 })
+test('local meme clips rotate one per thulla and fall back when empty',()=>{
+ const src=require('node:fs').readFileSync('index.html','utf8')
+ const bank=new Function(src.slice(src.indexOf('let recordings='),src.indexOf('function useRecording'))+';return {recordings,nextRecording}')()
+ assert.equal(bank.nextRecording(),null)
+ bank.recordings.push('one','two','three')
+ assert.deepEqual(Array.from({length:5},()=>bank.nextRecording()),['one','two','three','one','two'])
+ bank.recordings.length=0
+ assert.equal(bank.nextRecording(),null)
+})
