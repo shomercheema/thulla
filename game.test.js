@@ -259,3 +259,12 @@ test('local meme clips rotate one per thulla and fall back when empty',()=>{
  bank.recordings.length=0
  assert.equal(bank.nextRecording(),null)
 })
+test('CID reactions are opt-in and loop through three separate Shorts',()=>{
+ const src=require('node:fs').readFileSync('index.html','utf8')
+ const api=new Function(src.slice(src.indexOf('const cidClips'),src.indexOf('function stopCID'))+';return {nextCID,cidOn}')()
+ assert.equal(api.cidOn,false)
+ const seq=Array.from({length:4},api.nextCID)
+ assert.equal(new Set(seq).size,3)
+ assert.equal(seq[0],seq[3])
+ assert.ok(seq.every(id=>/^[A-Za-z0-9_-]{11}$/.test(id)))
+})

@@ -418,13 +418,23 @@ input{background:#111d28}
 @media(max-height:540px) and (orientation:landscape){
  .center #trick .card,.center #trick:has(.card:nth-child(4)) .card{width:42px;height:66px}
 }
+
+#cidPanel{position:fixed;z-index:30;bottom:15px;right:15px;width:min(310px,95vw);padding:7px;background:#101d29;border:1px solid #99815d;border-radius:14px;box-shadow:0 12px 40px #0008}
+#cidPanel[hidden]{display:none}
+#cidMount{height:234px;background:#050810}
+#cidMount iframe{display:block;border:0;width:100%;height:100%}
+#cidPanel footer{display:flex;align-items:center;gap:8px;font-size:12px;padding:5px 1px 0}
+#cidPanel a{color:var(--gold);margin-left:auto}
+#cidPanel button{padding:6px 9px}
+#cidBtn[aria-pressed=true]{background:#224742}
+@media(max-width:990px){#cidPanel{bottom:auto;top:6px;right:6px;width:min(258px,94vw)}#cidMount{height:202px}}
 </style>
 </head>
 <body>
 <main>
 <header>
 <h1>THULLA <em>ONLINE</em>
-<span class="version">BETA / 10</span></h1>
+<span class="version">BETA / 11</span></h1>
 <nav><button id="audioBtn" aria-pressed="false" onclick="toggleSound()">Sound off</button><button id="screenBtn" aria-pressed="false" onclick="toggleScreen()">Fullscreen</button></nav>
 </header>
 <section id="home" class="panel">
@@ -468,7 +478,7 @@ input{background:#111d28}
 </div>
 </div>
 </section>
-<div id="banter"><button id="memeBtn" aria-pressed="true" onclick="toggleMemes()">Memes on</button><button id="previewBtn" onclick="previewRoast()">▶ Preview roast</button><small>Hindi jokes · Punjabi voice with sound on · Mild swearing</small></div><div id="previewSlot"></div>
+<div id="banter"><button id="memeBtn" aria-pressed="true" onclick="toggleMemes()">Memes on</button><button id="previewBtn" onclick="previewRoast()">▶ Preview roast</button><button id="cidBtn" aria-pressed="false" onclick="toggleCID()">CID memes off</button><small>CID mode plays YouTube Shorts with strong language. Tap to enable and preview.</small></div><div id="previewSlot"></div>
 <details id="clips"><summary>Punjabi meme sounds</summary>
 <p>Record your own Punjabi dub or add audio you have permission to use. Turn on Sound and Memes to hear a different clip on each thulla. Saved only in this browser.</p>
 <button id="recordBtn" onclick="recordDub()">Record a dub</button>
@@ -483,7 +493,7 @@ input{background:#111d28}
 <p>The highest card in the original suit leads next. On the opening trick, all played cards go to the pile. After that, an off-suit play makes the player with the highest card in the original suit pick up the trick. If everyone follows suit, the trick goes to the pile.</p>
 <p>Empty your hand to escape. If your last card wins a trick that goes to the pile, draw one card from the pile and lead with it. The last player with cards is the bhabhi.</p>
 <p>First out gets 0 points, second out gets 1, the bhabhi gets 3 and everyone else gets 2. When any score reaches 6 or more, the lowest total wins. Tied leaders share the win.</p>
-</details></main><div id="flight" aria-hidden="true"></div>
+</details></main><aside id="cidPanel" hidden aria-label="CID meme"><div id="cidMount"></div><footer><span id="cidMsg"></span><a id="cidLink" target="_blank" rel="noopener">YouTube</a><button onclick="stopCID()" aria-label="Close clip">✕</button></footer></aside><div id="flight" aria-hidden="true"></div>
 <script>let state=null,busy=false;const $=id=>document.getElementById(id);function el(tag,txt,cls){let e=document.createElement(tag);e.textContent=txt;if(cls)e.className=cls;return e}
 async function api(action,extra={}){
   if(busy){
@@ -684,7 +694,88 @@ async function recordDub(){
 }
 if(typeof window!=='undefined'&&window.indexedDB)loadClips()
 
+const cidClips=['FPNhxkVcdf4','J7xFfEX0JyY','UnMt2vWzNxg']
+let cidCursor=0,cidOn=false,cidPlayer=null,cidRun=0,cidClock,cidReady
+function nextCID(){
+ const id=cidClips[cidCursor]
+ cidCursor=(cidCursor+1)%cidClips.length
+ return id
+}
+function stopCID(){
+ cidRun++
+ clearTimeout(cidClock)
+ if(cidPlayer){try{cidPlayer.destroy()}catch{}cidPlayer=null}
+ $('cidMount').replaceChildren()
+ $('cidPanel').hidden=true
+}
+function loadCID(){
+ if(window.YT?.Player)return Promise.resolve()
+ if(!cidReady)cidReady=new Promise((resolve,reject)=>{
+   window.onYouTubeIframeAPIReady=resolve
+   const js=document.createElement('script')
+   js.src='https://www.youtube.com/iframe_api'
+   js.onerror=()=>{cidReady=null;reject()}
+   document.head.append(js)
+ })
+ return cidReady
+}
+async function playCID(){
+ const id=nextCID(),run=cidRun
+ const msg=$('cidMsg')
+ $('cidLink').href='https://www.youtube.com/shorts/'+id
+ $('cidPanel').hidden=false
+ msg.textContent='Loading clip…'
+ const fail=()=>{
+   if(run!==cidRun)return
+   msg.textContent='Unavailable here · open on YouTube'
+   clearTimeout(cidClock)
+   cidClock=setTimeout(stopCID,5000)
+ }
+ cidClock=setTimeout(fail,12000)
+ try{
+   await loadCID()
+   if(run!==cidRun)return
+   const mount=el('div','')
+   $('cidMount').replaceChildren(mount)
+   cidPlayer=new window.YT.Player(mount,{
+     host:'https://www.youtube-nocookie.com',width:'100%',height:'100%',videoId:id,
+     playerVars:{playsinline:1,autoplay:1,rel:0,end:7,origin:location.origin},
+     events:{
+       onError:fail,
+       onReady:()=>{if(run===cidRun)msg.textContent='Tap video if paused'},
+       onAutoplayBlocked:()=>{if(run===cidRun){clearTimeout(cidClock);msg.textContent='Tap video to play';cidClock=setTimeout(stopCID,15000)}},
+       onStateChange:e=>{
+         if(run!==cidRun)return
+         if(e.data===0){stopCID();return}
+         if(e.data===1){
+           msg.textContent='CID · Gaali dub'
+           clearTimeout(cidClock)
+           cidClock=setTimeout(stopCID,7200)
+         }
+       }
+     }
+   })
+ }catch{fail()}
+}
+async function toggleCID(){
+ if(cidOn){
+   cidOn=false
+   silenceRoast()
+ }else{
+   if(!memes)toggleMemes()
+   if(!soundOn)await toggleSound()
+   if(!soundOn)return
+   cidOn=true
+   silenceRoast()
+   playCID()
+ }
+ $('cidBtn').textContent=cidOn?'CID memes on':'CID memes off'
+ $('cidBtn').setAttribute('aria-pressed',String(cidOn))
+ $('previewBtn').textContent=cidOn?'Next CID clip':'▶ Preview roast'
+}
+
 function silenceRoast(){
+ stopCID()
  stopClip()
  if(spoken&&typeof window!=='undefined')window.speechSynthesis?.cancel()
  spoken=null
@@ -692,6 +783,7 @@ function silenceRoast(){
 function playRoast(line){
  if(!soundOn||!memes||document.hidden||recorder?.state==='recording')return
  silenceRoast()
+ if(cidOn){playCID();return}
  const item=nextRecording()
  if(item){useRecording(item);return}
  // Alternating low and high drum strokes.
@@ -726,6 +818,7 @@ function showRoast(index,target){
  if(!memes)return
  const line=jokes[index]
  lastJoke=index
+ if(cidOn&&soundOn){playRoast(line);return}
  clearTimeout(jokeTimer)
  const box=$('reaction')
  const slot=state?.phase?$('announce'):$('previewSlot')
